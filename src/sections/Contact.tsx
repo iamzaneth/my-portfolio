@@ -7,15 +7,22 @@ import { profile } from '@/data/profile'
 export default function Contact() {
   const [copyStatus, setCopyStatus] = useState<'idle' | 'copied' | 'failed'>('idle')
   const timer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined)
-  useEffect(() => () => clearTimeout(timer.current), [])
+  const copyAttempt = useRef(0)
+  useEffect(() => () => {
+    copyAttempt.current++
+    clearTimeout(timer.current)
+  }, [])
 
   async function copyEmail() {
+    const attempt = ++copyAttempt.current
     clearTimeout(timer.current)
+    let status: 'copied' | 'failed' = 'copied'
     try {
       await navigator.clipboard.writeText(profile.email)
-      setCopyStatus('copied')
-      timer.current = setTimeout(() => setCopyStatus('idle'), 2500)
-    } catch { setCopyStatus('failed') }
+    } catch { status = 'failed' }
+    if (attempt !== copyAttempt.current) return
+    setCopyStatus(status)
+    if (status === 'copied') timer.current = setTimeout(() => setCopyStatus('idle'), 2500)
   }
 
   return <section id="contact" aria-labelledby="contact-title" className="contact-section">
