@@ -7,6 +7,8 @@ const autonomousActions = [
   { action: 'lookAround', weight: 5 },
   { action: 'zeroGAdjustment', weight: 4 },
   { action: 'wave', weight: 2 },
+  { action: 'leftWave', weight: 2 },
+  { action: 'happy', weight: 2 },
   { action: 'helmetAdjustment', weight: 2 },
   { action: 'jetpackCorrection', weight: 1 },
 ] as const

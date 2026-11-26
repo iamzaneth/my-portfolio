@@ -17,5 +17,8 @@
   "yellow": "#ffdc70",
   "earShadow": "#684957",
   "ear": "#a87883",
-  "nose": "#dfa3a7"
+  "nose": "#dfa3a7",
+  "padBase": "#d99abb",
+  "padHighlight": "#f0bfd9",
+  "padShadow": "#a96f9a"
 }
