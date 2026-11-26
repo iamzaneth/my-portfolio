@@ -1,3 +1,18 @@
 .comet-cursor { position: fixed; inset: 0; overflow: clip; pointer-events: none; z-index: 40; }
-.comet-cursor i { position: absolute; width: 3px; height: 3px; border-radius: 50%; opacity: 0; background: #a9c6ff; box-shadow: 0 0 5px #9a94ff; }
-@media (pointer: coarse) { .comet-cursor { display: none; } }
+.comet-cursor i { position: absolute; inset: 0 auto auto 0; border-radius: 50%; opacity: 0; }
+.comet-segment {
+  width: 1px;
+  height: 1px;
+  transform-origin: left center;
+  background-image: linear-gradient(to bottom, #ffffff00, #f0f5ff8c 50%, #ffffff00);
+  box-shadow: 0 0 .6px #8e9dff9c;
+}
+.comet-head {
+  width: 5px;
+  height: 5px;
+  margin: -2.5px;
+  background: #e5f0ff;
+  box-shadow: 0 0 4px #9ec3ff, 0 0 8px #818cf88c;
+}
+.comet-sparkle { width: 2px; height: 2px; margin: -1px; background: #c8b6ff; box-shadow: 0 0 4px #9c86f9; }
+@media (hover: none), (pointer: coarse) { .comet-cursor { display: none; } }
