@@ -1,28 +1,75 @@
-.cosmic-background { position: fixed; inset: 0; z-index: -1; overflow: clip; pointer-events: none; background: var(--bg); }
-.cosmic-atmosphere { position: absolute; inset: 0; opacity: 0; transition: opacity 540ms var(--ease-out); background: var(--atmosphere); }
-.cosmic-atmosphere[data-active=true] { opacity: 1; }
-.cosmic-atmosphere[data-atmosphere=home] { --atmosphere: radial-gradient(ellipse at 73% 48%, #292552 0%, #16182f 24%, transparent 57%), radial-gradient(ellipse at 4% 95%, #101f38, transparent 50%); }
-.cosmic-atmosphere[data-atmosphere=about] { --atmosphere: radial-gradient(ellipse at 50% 51%, #242754, #12172f 36%, transparent 72%); }
-.cosmic-atmosphere[data-atmosphere=skills] { --atmosphere: radial-gradient(ellipse at 60% 65%, #152e4e, #0e192f 39%, transparent 77%); }
-.cosmic-atmosphere[data-atmosphere=projects] { --atmosphere: radial-gradient(ellipse at 67% 48%, #2a204b, #14142b 42%, transparent 74%); }
-.cosmic-atmosphere[data-atmosphere=contact] { --atmosphere: radial-gradient(ellipse at 50% 47%, #211f47, #10152b 37%, transparent 66%); }
-.cosmic-stars { position: absolute; width: 100%; height: 100%; fill: #a8bafd; opacity: .76; }
-.cosmic-constellations path { fill: none; stroke: #8597d7; stroke-width: .7; stroke-opacity: .3; vector-effect: non-scaling-stroke; }
-.cosmic-constellations circle { fill: #b8c7ff; fill-opacity: .56; }
+.cosmic-background {
+  --voyage-x: 0px;
+  --voyage-y: 0px;
+  --voyage-depth: 0;
+  --space-reading: 0;
+  position: fixed;
+  inset: 0;
+  z-index: -1;
+  overflow: clip;
+  pointer-events: none;
+  background: radial-gradient(ellipse at 56% 44%, #101329, #080b19 62%, #060810);
+}
+/* Overscan keeps translating gradient layers outside the viewport. */
+.cosmic-nebula, .cosmic-lighting { position: absolute; inset: -22%; }
+.cosmic-nebula i { position: absolute; inset: -5%; }
+.cosmic-nebula-far {
+  transform: translate3d(calc(var(--voyage-x) * .22), calc(var(--voyage-y) * .24 - var(--space-reading) * 8px), 0)
+    scale(calc(1 + var(--voyage-depth) * .023));
+}
+.cosmic-nebula-far i {
+  background:
+    radial-gradient(ellipse 48% 34% at 39% 33%, #414b823c, transparent 80%),
+    radial-gradient(ellipse 47% 27% at 71% 75%, #49367844, transparent 78%);
+  animation: nebula-drift 44s ease-in-out infinite alternate;
+}
+.cosmic-nebula-mid {
+  background:
+    radial-gradient(ellipse 50% 14% at 70% 40%, #6758aa41, #332d6d20 46%, transparent 77%),
+    radial-gradient(ellipse 38% 22% at 24% 66%, #1d487551, transparent 80%);
+  transform: translate3d(calc(var(--voyage-x) * .69), calc(var(--voyage-y) * .69 - var(--space-reading) * 20px), 0)
+    scale(calc(1 + var(--voyage-depth) * .069));
+}
+.cosmic-nebula-near {
+  background:
+    radial-gradient(ellipse 37% 8% at 33% 70%, #455bc046, #31316822 42%, transparent 78%),
+    radial-gradient(ellipse 29% 10% at 72% 32%, #6c429540, transparent 79%);
+  transform: translate3d(calc(var(--voyage-x) * 1.22), calc(var(--voyage-y) * 1.22 - var(--space-reading) * 24px), 0)
+    scale(calc(1 + var(--voyage-depth) * .105));
+}
+.cosmic-lighting {
+  transform: translate3d(calc(var(--voyage-x) * .4), calc(var(--voyage-y) * .43 - var(--space-reading) * 16px), 0)
+    scale(calc(1 + var(--voyage-depth) * .045));
+}
+.cosmic-atmosphere { position: absolute; inset: 9%; opacity: 0; background: var(--atmosphere); }
+.cosmic-atmosphere[data-atmosphere=home] { --atmosphere: radial-gradient(ellipse at 70% 48%, #33295b9c, #1b1d3c7d 32%, transparent 67%); opacity: 1; }
+.cosmic-atmosphere[data-atmosphere=about] { --atmosphere: radial-gradient(ellipse at 50% 49%, #252955c4, #17233c63 38%, transparent 70%); }
+.cosmic-atmosphere[data-atmosphere=skills] { --atmosphere: radial-gradient(ellipse at 62% 68%, #153755b0, #10284566 40%, transparent 73%); }
+.cosmic-atmosphere[data-atmosphere=projects] { --atmosphere: radial-gradient(ellipse at 69% 48%, #35204fc4, #2015356b 39%, transparent 72%); }
+.cosmic-atmosphere[data-atmosphere=contact] { --atmosphere: radial-gradient(ellipse at 50% 45%, #26234daf, #131a316b 37%, transparent 66%); }
+.cosmic-stars, .cosmic-figures { position: absolute; inset: 0; display: block; width: 100%; height: 100%; }
+.cosmic-landmark { opacity: 0; }
+.cosmic-landmark path { fill: none; stroke: #899fdf; stroke-width: .82; stroke-opacity: .45; vector-effect: non-scaling-stroke; }
+.cosmic-landmark circle { fill: #b8c7ff; fill-opacity: .69; }
+.cosmic-landmark .cosmic-primary-star { fill: #dce6ff; fill-opacity: .88; }
 .cosmic-meteors { position: absolute; inset: 0; }
-.cosmic-meteors i { --meteor-x: 84%; --meteor-y: 11%; position: absolute; left: var(--meteor-x); top: var(--meteor-y); width: 105px; height: 1px; opacity: 0; background: linear-gradient(90deg, #d3e0ff, #8198ff40 38%, transparent); animation: meteor 32s linear 5s infinite; }
-.cosmic-meteors i:nth-child(2) { --meteor-x: 93%; --meteor-y: 19%; animation-delay: 5.28s; }
-.cosmic-meteors i:nth-child(3) { --meteor-x: 60%; --meteor-y: 12%; animation-delay: 19s; }
+.cosmic-meteors i { position: absolute; left: 89%; top: 12%; width: 105px; height: 1px; opacity: 0; background: linear-gradient(90deg, #d3e0ff, #8198ff40 38%, transparent); animation: meteor 36s linear 7s infinite; }
+.cosmic-meteors i:nth-child(2) { left: 73%; top: 18%; animation-delay: 24s; }
 .cosmic-background[data-paused=true] i { animation-play-state: paused; }
+@keyframes nebula-drift {
+  from { transform: translate3d(-.6%, .55%, 0); opacity: .72; }
+  to { transform: translate3d(.7%, -.45%, 0); opacity: 1; }
+}
 @keyframes meteor {
   0%, 1% { opacity: 0; transform: translate3d(0,0,0) rotate(-28deg); }
-  2% { opacity: .75; }
-  4%, 100% { opacity: 0; transform: translate3d(-330px,175px,0) rotate(-28deg); }
+  2% { opacity: .67; }
+  4%, 100% { opacity: 0; transform: translate3d(-300px,160px,0) rotate(-28deg); }
 }
 @media (max-width: 767px), (pointer: coarse) {
-  .cosmic-constellations { opacity: .54; }
-  .cosmic-meteors i:nth-child(n+2) { display: none; }
+  .cosmic-nebula-near { display: none; }
+  .cosmic-meteors i:nth-child(2) { display: none; }
 }
 @media (prefers-reduced-motion: reduce) {
   .cosmic-meteors { display: none; }
+  .cosmic-nebula-far i { animation: none; }
 }

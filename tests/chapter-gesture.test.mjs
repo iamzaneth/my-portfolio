@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
 import { WheelGesture, wheelPixels } from '../src/features/chapters/gestureModel.ts'
+import { voyagePosition } from '../src/features/chapters/flightPath.ts'
 
 test('normalizes pixel, line, and page deltas', () => {
   assert.equal(wheelPixels(2, 0, 650), 2)
@@ -40,4 +41,32 @@ test('input during an explicit transition remains consumed after settling', () =
   assert.equal(gesture.feed(150, 0, 0, false, true), 'consume')
   assert.equal(gesture.feed(80, 0, 145, false, false), 'consume')
   assert.equal(gesture.feed(160, 0, 430, false, false), 'advance')
+})
+
+
+test('successive chapters advance at a constant heading and retrace in reverse', () => {
+  for (let from = 0; from < 4; from++) {
+    let prior = voyagePosition(from)
+    for (let step = 1; step <= 20; step++) {
+      const t = step / 20
+      const next = voyagePosition(from + t)
+      const reversed = voyagePosition(from + 1 - (1 - t))
+      assert.ok(next.x > prior.x && next.y < prior.y && next.z > prior.z)
+      for (const axis of ['x', 'y', 'z']) assert.ok(Math.abs(next[axis] - reversed[axis]) < 1e-10)
+      prior = next
+    }
+  }
+})
+
+test('a direct trip and consecutive chapter trips share the same world positions', () => {
+  const home = voyagePosition(0)
+  const contact = voyagePosition(4)
+  assert.deepEqual(Object.keys(contact), ['x', 'y', 'z'])
+  for (let sample = 0; sample <= 32; sample++) {
+    const t = sample / 32
+    const current = voyagePosition(t * 4)
+    for (const axis of ['x', 'y', 'z']) {
+      assert.ok(Math.abs(current[axis] - (home[axis] + (contact[axis] - home[axis]) * t)) < 1e-10)
+    }
+  }
 })

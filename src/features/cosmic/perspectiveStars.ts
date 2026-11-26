@@ -1,0 +1,127 @@
+import type { FlightView } from './flightView'
+
+const colors = ['#9dbafa', '#c8d9ff', '#b0a4f5']
+const depthBands = [
+  { count: 120, near: 2.8, span: 4.2, spread: 5.7, size: .63, light: .63, streak: 0, streakEvery: 1, exposure: 0 },
+  { count: 96, near: 1.32, span: 2.75, spread: 3.1, size: .87, light: .77, streak: 15, streakEvery: 4, exposure: 35 },
+  { count: 64, near: .56, span: 1.66, spread: 1.58, size: 1.05, light: .94, streak: 64, streakEvery: 2, exposure: 103 },
+]
+
+function seededStars() {
+  let seed = 382919
+  function random() {
+    seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0
+    return seed / 4294967296
+  }
+  return depthBands.map(band => ({
+    ...band,
+    stars: Array.from({ length: band.count }, () => ({
+      x: (random() * 2 - 1) * band.spread,
+      y: (random() * 2 - 1) * band.spread,
+      z: random() * band.span,
+      size: .53 + random() * .45,
+      light: .43 + random() * .56,
+      color: colors[Math.floor(random() * colors.length)],
+    })),
+  }))
+}
+
+const bands = seededStars()
+
+export function createStarfield(canvas: HTMLCanvasElement) {
+  const context = canvas.getContext('2d')
+  let width = 0
+  let height = 0
+  let density = 1
+  let compact = false
+  let previous: FlightView | undefined
+  let previousTime = 0
+
+  function resize(viewportWidth: number, viewportHeight: number, isCompact: boolean) {
+    if (!context) return
+    width = viewportWidth
+    height = viewportHeight
+    compact = isCompact
+    previous = undefined
+    density = width < 768 ? .4 : width < 1200 || compact ? .65 : 1
+    const dpr = Math.min(window.devicePixelRatio || 1, compact ? 1.25 : 1.5)
+    const backingWidth = Math.max(1, Math.round(width * dpr))
+    const backingHeight = Math.max(1, Math.round(height * dpr))
+    if (canvas.width !== backingWidth || canvas.height !== backingHeight) {
+      canvas.width = backingWidth
+      canvas.height = backingHeight
+    }
+    context.setTransform(dpr, 0, 0, dpr, 0, 0)
+  }
+
+  function draw(view: FlightView, velocity: number, reduced: boolean) {
+    if (!context || !width || !height) return
+    const now = performance.now()
+    const dt = now - previousTime
+    const trail = !reduced && Math.abs(velocity) > .00014 && dt > 3 && dt < 56 ? previous : undefined
+    previous = view
+    previousTime = now
+    const halfWidth = width * .5
+    const halfHeight = height * .5
+    context.clearRect(0, 0, width, height)
+
+    for (const band of bands) {
+      const limit = Math.round(band.count * density)
+      const margin = band.streak + 8
+      for (let i = 0; i < limit; i++) {
+        const star = band.stars[i]
+        // Both ends fade before the depth interval wraps. Never draw a trail
+        // across that seam, in either direction.
+        const z = star.z - view.z
+        const cycle = Math.floor(z / band.span)
+        const wrapped = z - cycle * band.span
+        const fade = Math.min(1, wrapped / .24, (band.span - wrapped) / .34)
+        if (fade <= .01) continue
+        const depth = band.near + wrapped
+        const x = view.centerX + (star.x - view.x) * halfWidth / depth
+        const y = view.centerY + (star.y - view.y) * halfHeight / depth
+        if (x < -margin || y < -margin || x > width + margin || y > height + margin) continue
+        const proximity = Math.min(1, 1.1 / depth)
+        const alpha = star.light * band.light * fade * (.48 + .52 * proximity)
+        const radius = star.size * band.size * (.72 + proximity * .79)
+        context.fillStyle = star.color
+
+        if (trail && band.streak && i % band.streakEvery === 0 && fade > .12) {
+          const lastZ = star.z - trail.z
+          if (Math.floor(lastZ / band.span) === cycle) {
+            const lastDepth = band.near + lastZ - cycle * band.span
+            const dx = x - (trail.centerX + (star.x - trail.x) * halfWidth / lastDepth)
+            const dy = y - (trail.centerY + (star.y - trail.y) * halfHeight / lastDepth)
+            const travel = Math.hypot(dx, dy)
+            const desktopLimit = i % 6 === 0 ? band.streak : Math.min(45, band.streak)
+            const cap = compact ? desktopLimit * .28 : desktopLimit
+            const length = Math.min(cap, travel / dt * band.exposure)
+            if (length > (compact ? 3.5 : 4)) {
+              const tail = length / travel
+              const thickness = radius * .72
+              const nx = dy / travel * thickness
+              const ny = dx / travel * thickness
+              context.globalAlpha = alpha * Math.min(.56, length / 34)
+              context.beginPath()
+              context.moveTo(x - dx * tail, y - dy * tail)
+              context.lineTo(x - nx, y + ny)
+              context.lineTo(x + nx, y - ny)
+              context.fill()
+            }
+          }
+        }
+        if (x < -3 || y < -3 || x > width + 3 || y > height + 3) continue
+        context.globalAlpha = alpha
+        if (radius < .82) context.fillRect(x - radius, y - radius, radius * 2, radius * 2)
+        else {
+          context.beginPath()
+          context.arc(x, y, radius, 0, Math.PI * 2)
+          context.fill()
+        }
+      }
+    }
+    context.globalAlpha = 1
+  }
+
+  return { resize, draw }
+}

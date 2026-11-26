@@ -1,56 +1,142 @@
 import { useEffect, useRef } from 'react'
-import { chapters, type ChapterId } from '@/features/chapters/chapters'
+import { chapters } from '@/features/chapters/chapters'
+import type { ChapterMotion, ChapterMotionSource } from '@/features/chapters/chapterMotion'
+import { createStarfield } from './perspectiveStars'
+import { flightView, type FlightView } from './flightView'
 import { figures } from './constellations'
 import './cosmic.css'
 
+// Landmarks share the starfield's coordinates. A near landmark can leave
+// the viewport, while deeper figures remain visible across several regions.
 const placements = [
-  { figure: figures.home, transform: 'translate(30 80) scale(.55)' },
-  { figure: figures.about, transform: 'translate(1090 600) scale(.65)' },
-  { figure: figures.toolkit, transform: 'translate(1180 70) scale(.53)' },
-  { figure: figures.projects, transform: 'translate(40 590) scale(.65)' },
-  { figure: figures.contact, transform: 'translate(785 25) scale(.53)' },
-].map(({ figure, transform }) => {
+  { figure: figures.home, x: -1.42, y: -1.02, z: 2.08, size: 1.25, light: .85, horizon: 5, angle: -7 },
+  { figure: figures.about, x: 1.84, y: 1.03, z: 3.06, size: 1.61, light: .78, horizon: 5, angle: 5 },
+  { figure: figures.toolkit, x: 1.43, y: -1.30, z: 4.42, size: 1.83, light: .75, horizon: 4.42, angle: 8 },
+  { figure: figures.projects, x: -1.79, y: 1.31, z: 4.12, size: 1.8, light: .68, horizon: 4.52, angle: -12 },
+  { figure: figures.contact, x: .89, y: -1.96, z: 6.2, size: 2.4, light: .73, horizon: 5.62, angle: -4 },
+].map(placement => {
+  const { figure } = placement
   const points = new Map(figure.stars.map(star => [star.id, star]))
   const path = figure.connections.map(([start, finish]) => {
     const a = points.get(start)!, b = points.get(finish)!
     return 'M' + a.x.toFixed(1) + ' ' + a.y.toFixed(1) + 'L' + b.x.toFixed(1) + ' ' + b.y.toFixed(1)
   }).join('')
-  return { figure, transform, path }
+  return { ...placement, path }
 })
 
-let seed = 382919
-function random() {
-  seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0
-  return seed / 4294967296
+const fade = (t: number) => Math.max(0, Math.min(1, t))
+
+function projectLandmarks(groups: SVGGElement[], view: FlightView, compact: boolean) {
+  const { width, height } = view
+  const unit = Math.min(width / 1440, height / 900)
+  placements.forEach((placement, index) => {
+    const group = groups[index]
+    const depth = placement.z - view.z
+    if (depth <= .45) {
+      group.style.opacity = '0'
+      return
+    }
+    const x = view.centerX + (placement.x - view.x) / depth * width * .5
+    const y = view.centerY + (placement.y - view.y) / depth * height * .5
+    const scale = unit * Math.min(1.12, placement.size / depth)
+    const radius = 160 * scale
+    const edge = Math.min(x + radius, width + radius - x, y + radius, height + radius - y)
+    // Distance fades reveal deep landmarks on approach and let close groups
+    // leave at the edges. Each group keeps the same internal orientation.
+    const approach = fade((placement.horizon - depth) / .9)
+    const opacity = placement.light * approach * fade(edge / (radius + 1)) * fade((depth - .45) / .6)
+      * (compact ? .69 : 1)
+    group.style.opacity = opacity.toFixed(3)
+    if (opacity <= .005) return
+    group.setAttribute('transform',
+      `translate(${x.toFixed(2)} ${y.toFixed(2)}) scale(${scale.toFixed(4)}) translate(-150 -150)`)
+  })
 }
 
-const stars = Array.from({ length: 210 }, (_, index) => ({
-  x: Math.round(random() * 1440),
-  y: Math.round(random() * 900),
-  radius: index % 16 === 0 ? 1.35 : 0.4 + random() * .65,
-  opacity: .19 + random() * .57,
-}))
-
-export default function CosmicBackground({ chapter }: { chapter: ChapterId }) {
+export default function CosmicBackground({ motion }: { motion: ChapterMotionSource }) {
   const sky = useRef<HTMLDivElement>(null)
+  const canvas = useRef<HTMLCanvasElement>(null)
+
   useEffect(() => {
     const element = sky.current!
-    function visibility() { element.dataset.paused = String(document.hidden) }
-    visibility()
-    document.addEventListener('visibilitychange', visibility)
-    return () => document.removeEventListener('visibilitychange', visibility)
-  }, [])
-  return <div ref={sky} className="cosmic-background" data-theme={chapter} aria-hidden="true">
-    {chapters.map(({ id }) => <div className="cosmic-atmosphere" key={id} data-atmosphere={id} data-active={chapter === id} />)}
-    <svg className="cosmic-stars" viewBox="0 0 1440 900" preserveAspectRatio="xMidYMid slice" focusable="false">
-      {stars.map(({ x, y, radius, opacity }, index) => <circle key={index} cx={x} cy={y} r={radius} fillOpacity={opacity} />)}
-      <g className="cosmic-constellations">
-        {placements.map(({ figure, path, transform }) => <g key={figure.id} transform={transform}>
+    const art = canvas.current!
+    const lighting = Array.from(element.querySelectorAll<HTMLElement>('.cosmic-atmosphere'))
+    const groups = Array.from(element.querySelectorAll<SVGGElement>('.cosmic-landmark'))
+    const starfield = createStarfield(art)
+    const reduced = matchMedia('(prefers-reduced-motion: reduce)')
+    const coarse = matchMedia('(pointer: coarse)')
+    const narrow = matchMedia('(max-width: 1023px)')
+    let width = 0
+    let height = 0
+    let compact = false
+    let previous: ChapterMotion | undefined
+
+    function render(sample: ChapterMotion) {
+      if (document.hidden || !width || !height) return
+      const { position, reading, velocity } = sample
+      if (position !== previous?.position) {
+        lighting.forEach((layer, index) => {
+          const weight = Math.max(0, 1 - Math.abs(index - position))
+          if (weight || layer.style.opacity !== '0') layer.style.opacity = String(weight)
+        })
+        const view = flightView(position, width, height, compact, reduced.matches)
+        element.style.setProperty('--voyage-x', `${-view.x * width * .28}px`)
+        element.style.setProperty('--voyage-y', `${-view.y * height * .32}px`)
+        element.style.setProperty('--voyage-depth', String(view.z))
+        projectLandmarks(groups, view, compact)
+        starfield.draw(view, velocity, reduced.matches)
+      } else if (previous.velocity !== velocity) {
+        starfield.draw(flightView(position, width, height, compact, reduced.matches), velocity, reduced.matches)
+      }
+      if (reading !== previous?.reading) element.style.setProperty('--space-reading', String(reading))
+      previous = sample
+    }
+
+    function refresh() {
+      element.dataset.paused = String(document.hidden)
+      if (document.hidden) return
+      width = art.clientWidth
+      height = art.clientHeight
+      compact = narrow.matches || coarse.matches
+      starfield.resize(width, height, compact)
+      previous = undefined
+      render(motion.current)
+    }
+    refresh()
+    const unsubscribe = motion.subscribe(render)
+    const observer = typeof ResizeObserver === 'function' ? new ResizeObserver(refresh) : null
+    if (observer) observer.observe(art)
+    else window.addEventListener('resize', refresh)
+    reduced.addEventListener('change', refresh)
+    coarse.addEventListener('change', refresh)
+    document.addEventListener('visibilitychange', refresh)
+    return () => {
+      unsubscribe()
+      observer?.disconnect()
+      window.removeEventListener('resize', refresh)
+      reduced.removeEventListener('change', refresh)
+      coarse.removeEventListener('change', refresh)
+      document.removeEventListener('visibilitychange', refresh)
+    }
+  }, [motion])
+
+  return <div ref={sky} className="cosmic-background" aria-hidden="true">
+    <div className="cosmic-nebula cosmic-nebula-far"><i /></div>
+    <div className="cosmic-nebula cosmic-nebula-mid" />
+    <div className="cosmic-nebula cosmic-nebula-near" />
+    <div className="cosmic-lighting">
+      {chapters.map(({ id }) => <div className="cosmic-atmosphere" key={id} data-atmosphere={id} />)}
+    </div>
+    <canvas ref={canvas} className="cosmic-stars" />
+    <svg className="cosmic-figures" focusable="false">
+      {placements.map(({ figure, path, angle }) => <g key={figure.id} className="cosmic-landmark" data-figure={figure.id}>
+        <g transform={`rotate(${angle} 150 150)`}>
           <path d={path} />
-          {figure.stars.map(star => <circle key={star.id} cx={star.x} cy={star.y} r={star.emphasis === 'primary' ? 2.7 : 1.65} />)}
-        </g>)}
-      </g>
+          {figure.stars.map(star => <circle key={star.id} cx={star.x} cy={star.y}
+            r={star.emphasis === 'primary' ? 3.05 : 1.65} className={star.emphasis === 'primary' ? 'cosmic-primary-star' : undefined} />)}
+        </g>
+      </g>)}
     </svg>
-    <div className="cosmic-meteors"><i /><i /><i /></div>
+    <div className="cosmic-meteors"><i /><i /></div>
   </div>
 }
