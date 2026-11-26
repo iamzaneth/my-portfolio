@@ -1,0 +1,21 @@
+{
+  "ink": "#080b12",
+  "outline": "#111720",
+  "shadow": "#1c2431",
+  "coat": "#2b3545",
+  "fur": "#3c4a5e",
+  "edge": "#52647a",
+  "light": "#72869b",
+  "silver": "#95a8bb",
+  "whiteShadow": "#adbfce",
+  "whiteMid": "#cedae2",
+  "white": "#edf2f4",
+  "glint": "#fff8e0",
+  "goldShadow": "#8c5e23",
+  "gold": "#c4942f",
+  "iris": "#edbe42",
+  "yellow": "#ffdc70",
+  "earShadow": "#684957",
+  "ear": "#a87883",
+  "nose": "#dfa3a7"
+}

@@ -1,8 +1,7 @@
 import sharp from 'sharp'
 import { readFile, writeFile } from 'node:fs/promises'
 
-const manifest = JSON.parse(await readFile(new URL('../assets/source/mascot/manifest.json', import.meta.url), 'utf8'))
-const fur = manifest.palette
+const fur = JSON.parse(await readFile(new URL('../assets/source/mascot/palette.json', import.meta.url), 'utf8'))
 const size = 96
 const columns = 8
 const poses = {

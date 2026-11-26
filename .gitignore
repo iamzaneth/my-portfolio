@@ -16,6 +16,7 @@ dist-ssr
 .vite/
 .cache/
 /reports/
+/.tmp/
 
 # Editor directories and files
 .vscode/*
