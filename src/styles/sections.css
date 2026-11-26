@@ -11,9 +11,8 @@ main > .hero { grid-template-rows: minmax(0, 1fr) auto; align-items: center; pad
 .launch-orbits { position: absolute; inset: 0; width: 100%; height: 100%; }
 .hero-visual figcaption { position: absolute; bottom: 4%; left: 50%; transform: translateX(-50%); color: #aeb9df; font: 10px/1.4 var(--mono); letter-spacing: .14em; text-align: center; text-transform: uppercase; white-space: nowrap; }
 .hero-bottom { display: flex; justify-content: space-between; align-items: center; gap: 12px; border-top: 1px solid #a8b8fd24; padding-top: 8px; }
-.scroll-cue, .hero-github, .motion-choice { display: inline-flex; min-height: 44px; align-items: center; gap: 9px; color: var(--muted); font: 11px var(--mono); }
-.scroll-cue:hover, .hero-github:hover, .motion-choice:hover { color: var(--text); }
-.motion-choice { text-align: center; text-decoration: underline; text-underline-offset: 3px; }
+.scroll-cue, .hero-github { display: inline-flex; min-height: 44px; align-items: center; gap: 9px; color: var(--muted); font: 11px var(--mono); }
+.scroll-cue:hover, .hero-github:hover { color: var(--text); }
 .scroll-cue span { display: grid; flex: none; width: 28px; height: 28px; place-items: center; border: 1px solid var(--line); border-radius: 50%; color: var(--cyan); }
 
 .about-section .section-heading { justify-content: center; text-align: center; margin-bottom: clamp(17px, 3.3vh, 32px); }

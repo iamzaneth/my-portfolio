@@ -1,10 +1,8 @@
-import { useLayoutEffect } from 'react'
 import Navbar from '@/components/Navbar'
 import { chapters } from '@/features/chapters/chapters'
 import { useChapterNavigation } from '@/features/chapters/useChapterNavigation'
 import CosmicBackground from '@/features/cosmic/CosmicBackground'
 import CometCursor from '@/features/cursor/CometCursor'
-import { useMotionPreference } from '@/hooks/useMotionPreference'
 import Hero from '@/sections/Hero'
 import About from '@/sections/About'
 import Skills from '@/sections/Skills'
@@ -15,10 +13,6 @@ const stations = { home: Hero, about: About, skills: Skills, projects: Projects,
 
 export default function App() {
   const chapter = useChapterNavigation()
-  const reduced = useMotionPreference()
-  useLayoutEffect(() => {
-    document.documentElement.dataset.motion = reduced ? 'reduced' : 'full'
-  }, [reduced])
 
   return (
     <div className="portfolio" data-chapter={chapter}>

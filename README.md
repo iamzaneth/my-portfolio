@@ -22,13 +22,13 @@ Vite builds the static site to `dist/` for Vercel. The existing Vercel cache rul
 
 The chapter registry in `src/features/chapters/chapters.ts` drives chapter order, labels, and starfield atmosphere. The navigation controller uses the document scrollbar. On a desktop fine pointer, a wheel burst either reads to the edge of a tall chapter or advances to an adjacent one. Timing, delta, direction, and a burst latch keep inertial input from advancing a second chapter. Links and keyboard navigation share the controller, and touch scrolling remains native. Project slugs such as `#nextick` resolve to the corresponding mission.
 
-Chapter scrolling uses an 850 ms interpolation. Atmospheres crossfade during travel, and each entrance begins when its element reaches the viewport. When the browser reports reduced motion, chapter navigation and card flips are immediate. The Home motion control can enable the full effects for the current tab. Project and toolkit dialogs use the browser’s modal top layer, a contained reader, and focus restoration. Both detail modules load on demand.
+Chapter scrolling uses an 850 ms interpolation. Atmospheres crossfade during travel, and each entrance begins when its element reaches the viewport. Animations start automatically. When the browser reports reduced motion, chapter reveals and astronaut drift use smaller offsets. The identity card still flips, and its idle float, meteors, and pipeline particles are disabled. Project and toolkit dialogs use the browser’s modal top layer, a contained reader, and focus restoration. Both detail modules load on demand.
 
 ## Art and content
 
 - `src/features/cosmic/` holds the deterministic SVG starfield and constellation figures. The constellation data is credited in its source file. CSS atmosphere and occasional meteors share a fixed background.
 - `src/features/identity/` holds the titanium crew ID. The original portrait is inset into a 15 px shell with a matching reverse face, connected edges, recess walls, and beveled corner facets. A stable button handles pointer tilt and front and back selection.
-- `src/features/mascot/` animates one astronaut sprite on Home. The generator builds registered 96 × 96 poses from the original pixel primitives and palette. Timed clips handle breathing, gestures, and rest, while CSS floats the cat independently. Ambient playback follows visibility and motion preferences.
+- `src/features/mascot/` animates one astronaut sprite on Home. The generator builds registered 96 × 96 poses from the original pixel primitives and palette. Timed clips handle breathing, gestures, and rest, while CSS floats the cat independently. Ambient playback starts after the atlas decodes and pauses when the mascot is off-screen or the tab is hidden.
 - `src/data/` holds the profile, résumé visibility flag, skills, technology descriptions, and project case studies. The Toolkit links technologies to projects by their recorded stack.
 
 ```sh

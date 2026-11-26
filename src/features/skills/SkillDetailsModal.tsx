@@ -4,7 +4,6 @@ import { ArrowUpRight, X } from 'lucide-react'
 import { skills } from '@/data/skills'
 import { projects } from '@/data/projects'
 import { technologyDescriptions } from '@/data/technologyDescriptions'
-import { useMotionPreference } from '@/hooks/useMotionPreference'
 import { skillIcons } from './skillIcons'
 import SkillDisclosure from './SkillDisclosure'
 
@@ -13,7 +12,7 @@ export default function SkillDetailsModal({ skill, trigger, onDismiss }: { skill
   const dialog = useRef<HTMLDialogElement>(null)
   const timer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined)
   const closing = useRef(false)
-  const reduced = useMotionPreference(), title = useId(), description = useId()
+  const title = useId(), description = useId()
   const Icon = skillIcons[skill.icon]
   const [technology, setTechnology] = useState<string | null>(null)
   const associated = technology ? projects.filter(project => project.technologies?.includes(technology)) : []
@@ -40,7 +39,6 @@ export default function SkillDetailsModal({ skill, trigger, onDismiss }: { skill
   function close() {
     if (!dialog.current?.open || closing.current) return
     closing.current = true
-    if (reduced) { dialog.current.close(); return }
     dialog.current.dataset.closing = 'true'
     timer.current = setTimeout(() => dialog.current?.close(), 220)
   }

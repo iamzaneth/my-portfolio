@@ -109,4 +109,6 @@
   .identity-back { padding: 16px; }
   .identity-fields { gap: 7px; margin-top: 12px; }
 }
-:root[data-motion=reduced] .identity-tilt { transform: rotateX(var(--id-pitch)) rotateY(var(--id-yaw)); }
+@media (prefers-reduced-motion: reduce) {
+  .identity-float { animation: none; }
+}

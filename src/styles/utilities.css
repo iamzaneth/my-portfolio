@@ -20,5 +20,3 @@
 
 .open-tech-list { display: flex; flex-wrap: wrap; gap: 9px; }
 .open-tech-list li { padding: 5px 9px; border-radius: 4px; border: 1px solid var(--line); color: var(--muted); font: 12px/1.5 var(--mono); }
-
-:root[data-motion=reduced] :is(.button:hover, .text-link:hover svg) { transform: none; }

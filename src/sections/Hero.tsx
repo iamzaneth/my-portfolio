@@ -2,11 +2,8 @@ import { ArrowDown, ArrowDownRight, ArrowUpRight, Github } from 'lucide-react'
 import { profile } from '@/data/profile'
 import { AstronautCat } from '@/features/mascot/AstronautCat'
 import { StationLabel } from '@/components/SectionHeading'
-import { allowFullMotion, useMotionPreference, useSystemReducedMotion } from '@/hooks/useMotionPreference'
 
 export default function Hero() {
-  const systemReduced = useSystemReducedMotion()
-  const reduced = useMotionPreference()
   return <section id="home" className="hero" aria-labelledby="hero-title">
     <div className="page-container hero-grid">
       <div className="hero-text">
@@ -45,9 +42,6 @@ export default function Hero() {
     </div>
     <div className="page-container hero-bottom" data-enter>
       <a href="#about" className="scroll-cue"><span><ArrowDown size={16} aria-hidden="true" /></span> Scroll to discover</a>
-      {systemReduced && <button type="button" className="motion-choice" onClick={() => allowFullMotion(reduced)}>
-        {reduced ? 'Enable motion' : 'Use reduced motion'}
-      </button>}
       <a href={profile.github} target="_blank" rel="noreferrer" className="hero-github"><Github size={16} aria-hidden="true" /> GitHub <ArrowUpRight size={13} aria-hidden="true" /></a>
     </div>
   </section>

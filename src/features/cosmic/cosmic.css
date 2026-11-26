@@ -23,4 +23,6 @@
   .cosmic-constellations { opacity: .54; }
   .cosmic-meteors i:nth-child(n+2) { display: none; }
 }
-:root[data-motion=reduced] .cosmic-meteors { display: none; }
+@media (prefers-reduced-motion: reduce) {
+  .cosmic-meteors { display: none; }
+}

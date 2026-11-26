@@ -1,5 +1,4 @@
 import { useEffect, useRef } from 'react'
-import { getReducedMotion, subscribeToMotionPreference } from '@/hooks/useMotionPreference'
 import './comet.css'
 
 export default function CometCursor() {
@@ -26,18 +25,16 @@ export default function CometCursor() {
 
     function sync() {
       window.removeEventListener('pointermove', move)
-      if (capability.matches && !getReducedMotion() && !document.hidden) window.addEventListener('pointermove', move, { passive: true })
+      if (capability.matches && !document.hidden) window.addEventListener('pointermove', move, { passive: true })
       else stop()
     }
 
     sync()
     capability.addEventListener('change', sync)
-    const unsubscribe = subscribeToMotionPreference(sync)
     document.addEventListener('visibilitychange', sync)
     document.addEventListener('pointerleave', stop)
     return () => {
       capability.removeEventListener('change', sync)
-      unsubscribe()
       document.removeEventListener('visibilitychange', sync)
       document.removeEventListener('pointerleave', stop)
       window.removeEventListener('pointermove', move)

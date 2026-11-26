@@ -147,5 +147,6 @@
 .mission-worlds { display: flex; flex-wrap: wrap; flex: none; gap: 7px; padding: 8px 22px; border-bottom: 1px solid var(--line); }
 .mission-worlds button { min-height: 44px; padding: 6px 12px; color: var(--muted); font-size: 13px; }
 .mission-worlds button:is(:hover, [aria-current]) { color: var(--text); background: var(--surface-accent); border-radius: 5px; }
-:root[data-motion=reduced] .project-dialog::backdrop { animation: none; }
-:root[data-motion=reduced] .event-packet { display: none; }
+@media (prefers-reduced-motion: reduce) {
+  .event-packet { display: none; }
+}

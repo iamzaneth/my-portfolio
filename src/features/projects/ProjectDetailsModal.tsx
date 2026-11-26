@@ -2,7 +2,6 @@ import { useId, useLayoutEffect, useRef, type KeyboardEvent, type MouseEvent } f
 import { createPortal } from 'react-dom'
 import { ArrowUpRight, Check, X } from 'lucide-react'
 import type { Project } from '@/types/portfolio'
-import { useMotionPreference } from '@/hooks/useMotionPreference'
 import ProjectActions from './ProjectActions'
 import ProjectVisual from './ProjectVisual'
 import PipelineVisual from './PipelineVisual'
@@ -23,7 +22,6 @@ export default function ProjectDetailsModal({ project, projects, onSwitch, numbe
   const dialog = useRef<HTMLDialogElement>(null)
   const closeTimer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined)
   const closing = useRef(false)
-  const reducedMotion = useMotionPreference()
   const titleId = useId()
   const summaryId = useId()
   const documentation = externalUrl(project.detailsUrl)
@@ -56,15 +54,10 @@ export default function ProjectDetailsModal({ project, projects, onSwitch, numbe
     }
   }, [trigger])
 
-  useLayoutEffect(() => {
-    if (reducedMotion && closing.current) dialog.current?.close()
-  }, [reducedMotion])
-
   function requestClose() {
     const element = dialog.current
     if (!element?.open || closing.current) return
     closing.current = true
-    if (reducedMotion) { element.close(); return }
     element.dataset.closing = 'true'
     // Animationend closes normally; this also handles interrupted animations.
     closeTimer.current = setTimeout(() => element.close(), 230)

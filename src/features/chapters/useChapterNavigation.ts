@@ -1,5 +1,4 @@
 import { useEffect, useState } from 'react'
-import { getReducedMotion, subscribeToMotionPreference } from '@/hooks/useMotionPreference'
 import { chapters, type ChapterId } from './chapters'
 import { WheelGesture, wheelPixels } from './gestureModel'
 
@@ -53,11 +52,11 @@ export function useChapterNavigation() {
       }
       const elements = section.querySelectorAll('[data-enter]')
       elements.forEach(element => element.removeAttribute('data-arriving'))
-      if (getReducedMotion() || typeof IntersectionObserver !== 'function') return
+      if (typeof IntersectionObserver !== 'function') return
 
       // Start each reveal on arrival, including content farther down a tall chapter.
       arrival = new IntersectionObserver((entries, observer) => {
-        if (observer !== arrival || getReducedMotion()) return
+        if (observer !== arrival) return
         for (const entry of entries) {
           if (entry.intersectionRatio < .12) continue
           entry.target.setAttribute('data-arriving', '')
@@ -134,7 +133,7 @@ export function useChapterNavigation() {
       locationKey = location.hash
       const next = { target, from, end: position(target), focus }
       present(target.index)
-      if (instant || getReducedMotion() || Math.abs(start - next.end) < 2) { finish(next); return }
+      if (instant || Math.abs(start - next.end) < 2) { finish(next); return }
 
       travel = next
       if (from !== target.index) sections[from].setAttribute('data-departing', '')
@@ -232,14 +231,6 @@ export function useChapterNavigation() {
       else scheduleMeasure()
     }
 
-    function preference() {
-      if (!getReducedMotion()) return
-      if (travel) finish(travel)
-      arrival?.disconnect()
-      arrival = undefined
-      sections[presented]?.querySelectorAll('[data-arriving]').forEach(element => element.removeAttribute('data-arriving'))
-    }
-
     function interrupt() {
       cancel()
       scheduleMeasure()
@@ -285,7 +276,6 @@ export function useChapterNavigation() {
     window.addEventListener('portfolio:follow-link', followDialogLink)
     document.addEventListener('click', anchor)
     desktop.addEventListener('change', resize)
-    const unsubscribeMotion = subscribeToMotionPreference(preference)
 
     return () => {
       cancel()
@@ -304,7 +294,6 @@ export function useChapterNavigation() {
       window.removeEventListener('portfolio:follow-link', followDialogLink)
       document.removeEventListener('click', anchor)
       desktop.removeEventListener('change', resize)
-      unsubscribeMotion()
     }
   }, [])
   return active

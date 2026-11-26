@@ -1,7 +1,6 @@
 import { useId, useRef, useState, type PointerEvent } from 'react'
 import { Sparkles } from 'lucide-react'
 import { profile } from '@/data/profile'
-import { useMotionPreference } from '@/hooks/useMotionPreference'
 import { useActivity } from '@/hooks/useActivity'
 import { identityStyle, shellCorners, straightEdges, wellCorners } from './identityGeometry'
 import './identity-card.css'
@@ -17,14 +16,13 @@ const fields = [
 
 export default function IdentityCard3D() {
   const [flipped, setFlipped] = useState(false)
-  const reducedMotion = useMotionPreference()
   const stage = useRef<HTMLDivElement>(null)
   const tilt = useRef<HTMLDivElement>(null)
   const visible = useActivity(stage)
   const id = useId()
 
   function point(event: PointerEvent<HTMLButtonElement>) {
-    if (reducedMotion || event.pointerType !== 'mouse' || !matchMedia('(hover: hover) and (pointer: fine)').matches) return
+    if (event.pointerType !== 'mouse' || !matchMedia('(hover: hover) and (pointer: fine)').matches) return
     // Measure the stable hit area, never the moving solid. No React updates per move.
     const bounds = event.currentTarget.getBoundingClientRect()
     const x = Math.max(-1, Math.min(1, (event.clientX - bounds.left) / bounds.width * 2 - 1))
@@ -39,7 +37,7 @@ export default function IdentityCard3D() {
   }
 
   return (
-    <div ref={stage} className="identity-stage" style={identityStyle} data-running={visible && !reducedMotion}>
+    <div ref={stage} className="identity-stage" style={identityStyle} data-running={visible}>
       <div className="identity-aura" aria-hidden="true" />
       <div className="identity-shadow" aria-hidden="true" />
       <div className="identity-float">

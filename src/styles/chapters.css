@@ -17,7 +17,7 @@ main > section > .chapter-body { min-width: 0; }
   .section-aside { flex-basis: auto; max-width: 45ch; }
 }
 
-:root[data-motion=full] :is(.site-header, .cosmic-background) { animation: atmosphere-in 620ms var(--ease-out) both; }
+:is(.site-header, .cosmic-background) { animation: atmosphere-in 620ms var(--ease-out) both; }
 main > section > :is(.chapter-body, .hero-grid, .hero-bottom) {
   transition: opacity 300ms var(--ease-out);
 }
@@ -47,7 +47,11 @@ main > section[data-departing] > :is(.chapter-body, .hero-grid, .hero-bottom) { 
 .hero[data-returning] [data-arriving] { --arrival: hero-return; --arrival-duration: 220ms; --arrival-delay: 0ms; }
 
 @keyframes atmosphere-in { from { opacity: .7; } }
-@keyframes chapter-arrive { from { opacity: .48; translate: 0 18px; } }
+@keyframes chapter-arrive { from { opacity: .48; translate: 0 var(--arrival-offset, 18px); } }
 @keyframes identity-arrive { from { opacity: .52; scale: .967; } }
 @keyframes detail-arrive { from { opacity: .08; } }
 @keyframes hero-return { from { opacity: .74; } }
+
+@media (prefers-reduced-motion: reduce) {
+  [data-arriving] { --arrival-offset: 4px; }
+}

@@ -36,3 +36,6 @@
 @media (max-width: 767px) {
   .astronaut-float { --drift-x: 4px; --drift-y: 14px; }
 }
+@media (prefers-reduced-motion: reduce) {
+  .astronaut-float { --drift-x: 2px; --drift-y: 6px; }
+}

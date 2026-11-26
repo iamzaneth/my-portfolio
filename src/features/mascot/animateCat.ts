@@ -19,7 +19,7 @@ function chooseAction(previous?: Action) {
   return choices.find(({ weight }) => (roll -= weight) < 0)!.action
 }
 
-export function animateCat(stage: HTMLElement, sprite: HTMLElement, ambient: boolean) {
+export function animateCat(stage: HTMLElement, sprite: HTMLElement) {
   let timer: ReturnType<typeof setTimeout>
   let action: Action = 'idle'
   let step = 0
@@ -48,7 +48,6 @@ export function animateCat(stage: HTMLElement, sprite: HTMLElement, ambient: boo
   }
 
   function schedule() {
-    if (!ambient && action === 'idle') return
     // One clock handles the frame dwell and any action due during a held idle pose.
     const due = action === 'idle' ? Math.min(frameUntil, blinkAt, actionAt, lastInteraction + sleepAfter) : frameUntil
     timer = setTimeout(advance, Math.max(1, Math.ceil(due - performance.now())))
@@ -101,10 +100,6 @@ export function animateCat(stage: HTMLElement, sprite: HTMLElement, ambient: boo
   }
 
   function interact(next: Interaction) {
-    if (!ambient) {
-      if (next === 'wave' && action === 'idle') play('blink')
-      return
-    }
     const now = performance.now()
     if (next === 'curious' && now < hoverAfter) return
     hoverAfter = now + 5500
@@ -115,7 +110,7 @@ export function animateCat(stage: HTMLElement, sprite: HTMLElement, ambient: boo
     else if (next === 'wave' || !queued) queued = next
   }
 
-  const events = ambient ? ['pointerdown', 'keydown', 'scroll'] as const : []
+  const events = ['pointerdown', 'keydown', 'scroll'] as const
   events.forEach(event => window.addEventListener(event, wake, { passive: true }))
   play('idle')
 
