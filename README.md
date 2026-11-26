@@ -1,4 +1,4 @@
-# Zaneth Cosmic Odyssey
+# Zaneth
 
 The portfolio of Tran Thien Phuc (Zaneth), a Data Engineering student at Ho Chi Minh City University of Technology and Engineering. Five stations cover his background, toolkit, engineering projects, and contact information.
 

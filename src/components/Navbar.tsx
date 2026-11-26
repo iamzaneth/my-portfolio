@@ -39,7 +39,6 @@ export default function Navbar({ active }: { active: ChapterId }) {
         <nav className="desktop-nav" aria-label="Main navigation">
           {chapters.map(({ id, label }) => <a key={id} href={'#' + id} aria-current={active === id ? 'location' : undefined}>{label}</a>)}
         </nav>
-        <span className="nav-edition">COSMIC ODYSSEY</span>
         <span className="nav-mobile-progress" aria-hidden="true">{chapterNumber(index)} / {chapterNumber(chapters.length - 1)}</span>
         <button ref={toggle} className="menu-toggle icon-button" type="button" aria-expanded={open}
           aria-controls="mobile-navigation" aria-label={open ? 'Close navigation' : 'Open navigation'}
