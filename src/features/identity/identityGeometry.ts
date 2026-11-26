@@ -4,7 +4,7 @@ import type { CSSProperties } from 'react'
 // quarter circle stay within .206px of the rounded lip, with shared endpoints.
 export const identityGeometry = {
   depth: 15, recess: 3, radius: 20, inset: 9, segments: 6,
-  pitch: 2, yaw: -12, perspective: 2800,
+  pitch: 5, yaw: -17, perspective: 1750,
 } as const
 const { radius, inset, segments } = identityGeometry
 export const identityStyle = {
@@ -34,7 +34,7 @@ function cornerWalls(inner: boolean) {
       name: `${corner.name}-${index}`,
       style: {
         // Fixed upper-left environment light; no per-frame lighting work.
-        '--edge-light': `${Math.round(22 + 25 * Math.max(0, -Math.cos(radians) * .6 - Math.sin(radians) * .8))}%`,
+        '--edge-light': `${Math.round(19 + 32 * Math.max(0, -Math.cos(radians) * .62 - Math.sin(radians) * .78) + 11 * Math.max(0, Math.cos(radians)))}%`,
         left: corner.right ? `calc(100% - ${radius - x}px)` : `${radius + x}px`,
         top: corner.bottom ? `calc(100% - ${radius - y}px)` : `${radius + y}px`,
         height: `${2 * r * Math.sin(Math.PI / (4 * segments))}px`,

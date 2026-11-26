@@ -29,15 +29,19 @@ export default function IdentityCard3D() {
     const y = Math.max(-1, Math.min(1, (event.clientY - bounds.top) / bounds.height * 2 - 1))
     tilt.current?.style.setProperty('--pointer-x', `${-y * 4}deg`)
     tilt.current?.style.setProperty('--pointer-y', `${x * 5}deg`)
+    tilt.current?.style.setProperty('--reflection-x', `${44 + x * 34}%`)
+    tilt.current?.style.setProperty('--reflection-y', `${29 + y * 27}%`)
   }
 
   function resetTilt() {
     tilt.current?.style.removeProperty('--pointer-x')
     tilt.current?.style.removeProperty('--pointer-y')
+    tilt.current?.style.removeProperty('--reflection-x')
+    tilt.current?.style.removeProperty('--reflection-y')
   }
 
   return (
-    <div ref={stage} className="identity-stage" style={identityStyle} data-running={visible}>
+    <div ref={stage} className="identity-stage" style={identityStyle} data-running={visible} data-flipped={flipped}>
       <div className="identity-aura" aria-hidden="true" />
       <div className="identity-shadow" aria-hidden="true" />
       <div className="identity-float">
