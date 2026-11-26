@@ -1,11 +1,9 @@
 import sharp from 'sharp'
 import { mkdir, copyFile, readFile, writeFile } from 'node:fs/promises'
 
-// Editable native 64px PNG frames and their manifest own the mascot build.
-// Original source provenance is retained under assets/source/mascot.
+// Build the native astronaut atlas alongside the other local assets.
 await import('./build-cat-atlas.mjs')
 
-await sharp('assets/source/avatar.png').resize(256, 256, { fit: 'cover' }).webp({ quality: 82 }).toFile('public/avatar.webp')
 // A portrait derivative preserves the original composition for the larger ID.
 await sharp('assets/source/avatar.png').resize({ width: 720, withoutEnlargement: true }).webp({ quality: 85 }).toFile('public/avatar-portrait.webp')
 const fontFiles = [

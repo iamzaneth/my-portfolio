@@ -1,45 +1,24 @@
-/* Repeated UI primitives; section-specific styles live in JSX utilities. */
-@utility page-container {
-  @apply mx-auto w-[min(1200px,calc(100%-112px))];
-  @media (min-width: 768px) and (max-width: 1023px) { max-width: 768px; }
-  @media (min-width: 1600px) { width: min(1330px, calc(100% - 160px)); }
-  @media (max-width: 1100px) { width: calc(100% - 72px); }
-  @media (max-width: 767px) { width: calc(100% - 44px); }
-  @media (max-width: 359px) { width: calc(100% - 36px); }
-}
+.page-container { width: min(1220px, calc(100% - 134px)); margin-inline: auto; }
+@media (min-width: 1600px) { .page-container { width: min(1350px, calc(100% - 180px)); } }
+@media (max-width: 1100px) { .page-container { width: calc(100% - 92px); } }
+@media (max-width: 1023px) { .page-container { width: calc(100% - 64px); } }
+@media (max-width: 767px) { .page-container { width: calc(100% - 40px); } }
 
-@utility section-space {
-  padding-block: var(--section-space);
-}
+.button { display: inline-flex; min-height: 48px; align-items: center; justify-content: center; gap: 13px; padding: 0 17px; border: 1px solid transparent; border-radius: 8px; font-size: 13px; font-weight: 800; transition: transform 180ms var(--ease-out), border-color 180ms, background-color 180ms; }
+.button:hover { transform: translateY(-2px); }
+.primary-button { color: #080c20; background: var(--gradient); }
+.secondary-button { color: var(--text); border-color: #646d9a65; background: #12182a82; }
+.secondary-button:hover { border-color: var(--accent); background-color: #19213b; }
 
-@utility eyebrow {
-  @apply flex items-center gap-3.5 font-mono text-[13px] leading-[1.7] tracking-[1.1px] text-muted max-md:gap-2.5 max-md:text-[11px] max-md:tracking-[.7px];
-  & > span { @apply text-accent; }
-}
+.text-link { display: inline-flex; min-height: 44px; align-items: center; gap: 9px; color: var(--text); font-size: 13px; font-weight: 750; }
+.text-link svg { color: var(--accent); transition: transform 180ms var(--ease-out); }
+.text-link:hover svg { transform: translate(2px, -2px); }
+.icon-button { display: inline-grid; place-items: center; min-width: 44px; min-height: 44px; color: var(--muted); border: 1px solid var(--line); border-radius: 8px; transition: color 180ms, border-color 180ms; }
+.icon-button:hover { color: var(--text); border-color: var(--accent); }
+.status-dot { display: inline-block; width: 6px; height: 6px; flex: none; border-radius: 50%; background: var(--cyan); }
+.detail-load-error { position: fixed; z-index: 55; right: 20px; bottom: 20px; display: flex; flex-wrap: wrap; align-items: center; gap: 9px 13px; max-width: min(380px, calc(100% - 40px)); padding: 14px; border: 1px solid var(--line); border-radius: 9px; background: var(--midnight); color: var(--text); font-size: 13px; }
 
-@utility status-dot {
-  @apply inline-block size-1.5 shrink-0 rounded-full bg-cyan shadow-[0_0_0_4px_#7dceef12];
-}
+.open-tech-list { display: flex; flex-wrap: wrap; gap: 9px; }
+.open-tech-list li { padding: 5px 9px; border-radius: 4px; border: 1px solid var(--line); color: var(--muted); font: 12px/1.5 var(--mono); }
 
-@utility button {
-  @apply inline-flex min-h-[49px] items-center justify-center gap-4 rounded-[5px] border border-transparent px-[22px] py-0 text-[14px] font-bold transition-[transform,background,border-color] duration-[220ms] ease-[ease] hover:[transform:translateY(-3px)] motion-reduce:hover:transform-none;
-}
-
-@utility text-link {
-  @apply inline-flex min-h-11 items-center gap-3 text-[14px] font-[650] text-foreground;
-  & svg { @apply text-accent transition-transform duration-200 ease-[ease]; }
-  &:hover svg { transform: translate(3px, -3px); }
-}
-
-@utility icon-button {
-  @apply inline-flex min-h-11 min-w-11 items-center justify-center rounded-[5px] border border-line bg-transparent text-muted transition-[color,border-color] duration-200 ease-[ease] hover:border-accent hover:text-accent;
-}
-
-/* Technology lists are shared by toolkit cards and project case studies. */
-.open-tech-list { display: flex; flex-wrap: wrap; gap: 8px 14px; list-style: none; padding: 0; margin-top: 18px; }
-.open-tech-list li { display: inline-flex; align-items: center; gap: 14px; font-size: 13px; line-height: 1.8; color: var(--text); }
-.open-tech-list li:not(:last-child)::after { content: ''; width: 3px; height: 3px; flex-shrink: 0; background: var(--faint); opacity: .5; }
-
-@media (prefers-reduced-motion: reduce) {
-  .text-link:hover svg { transform: none; }
-}
+:root[data-motion=reduced] :is(.button:hover, .text-link:hover svg) { transform: none; }

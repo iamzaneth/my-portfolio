@@ -15,10 +15,3 @@ export const profile = {
   resume: '/cv.pdf',
   showResume: false,
 }
-
-export const navigation = [
-  { id: 'about', label: 'About' },
-  { id: 'skills', label: 'Toolkit' },
-  { id: 'projects', label: 'Projects' },
-  { id: 'contact', label: 'Contact' },
-]

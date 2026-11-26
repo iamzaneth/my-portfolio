@@ -1,19 +1,25 @@
-import { useState } from 'react'
+import { lazy, useState } from 'react'
+import DetailBoundary from '@/components/DetailBoundary'
 import ChapterBody from '@/features/chapters/ChapterBody'
 import SectionHeading from '@/components/SectionHeading'
 import TechnologyMap from '@/features/skills/TechnologyMap'
-import SkillDetailsModal from '@/features/skills/SkillDetailsModal'
 import { skills } from '@/data/skills'
+
+const SkillDetailsModal = lazy(() => import('@/features/skills/SkillDetailsModal'))
 
 export default function Skills() {
   const [selection, setSelection] = useState<{ id: string; trigger: HTMLButtonElement } | null>(null)
   const skill = skills.find(item => item.id === selection?.id)
-  return <section id="skills" className="section-space skills-section">
-    <ChapterBody label="Toolkit">
-      <SectionHeading number="02" label="THE CAPABILITY MAP" aside="Different tools. Connected ideas. A toolkit that grows with every problem.">The tools that<br /><span className="text-accent">connect the dots.</span></SectionHeading>
-      <TechnologyMap active={selection?.id ?? null} onSelect={(id, trigger) => setSelection({ id, trigger })} />
-      <p className="toolkit-footnote" data-reveal><span className="status-dot" aria-hidden="true" /> Always learning. Always a work in progress.</p>
+  return <section id="skills" className="skills-section" aria-labelledby="skills-title">
+    <ChapterBody>
+      <SectionHeading chapter="skills" aside="Explore the disciplines I use to build data systems and understand how they work.">Inside the <span>engineering lab.</span></SectionHeading>
+      <div className="lab-composition">
+        <TechnologyMap active={selection?.id ?? null} onSelect={(id, trigger) => setSelection({ id, trigger })} />
+        <p className="lab-note" data-enter>Always learning. Always a work in progress.</p>
+      </div>
     </ChapterBody>
-    {skill && selection && <SkillDetailsModal skill={skill} trigger={selection.trigger} onDismiss={() => setSelection(null)} />}
+    {skill && selection && <DetailBoundary onDismiss={() => setSelection(null)}>
+      <SkillDetailsModal skill={skill} trigger={selection.trigger} onDismiss={() => setSelection(null)} />
+    </DetailBoundary>}
   </section>
 }

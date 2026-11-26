@@ -1,23 +1,48 @@
-import { ArrowUpRight, Network } from 'lucide-react'
-import { useUniverse } from '@/features/universe/UniverseContext'
-import SceneSlot from '@/features/universe/SceneSlot'
+import { lazy, useEffect, useState } from 'react'
+import DetailBoundary from '@/components/DetailBoundary'
 import type { Project } from '@/types/portfolio'
+import ProjectCard from './ProjectCard'
 
-/** Semantic index stays available even when WebGL cannot render. */
+const ProjectDetails = lazy(() => import('./ProjectDetailsModal'))
+
 export default function ProjectCollection({ projects }: { projects: readonly Project[] }) {
-  const { state, hover, open } = useUniverse()
-  return <div className="project-collection" data-count={projects.length}>
-    <div className="explorer-layout"><div className="explorer-scene">
-      <SceneSlot mode="explorer" />
-      <div className="constellation-legend"><span><i className="legend-root" />Zaneth</span><span><i className="legend-project" />Project worlds</span><span><i className="legend-technology" />Technologies</span></div>
-    </div></div>
-    <div className="project-index" role="group" aria-label="Project index">
-      <span className="index-heading"><Network size={15} aria-hidden="true" /> EXPLORE WORLDS <span>/{String(projects.length).padStart(2,'0')}</span></span>
-      <div className="project-index-items">{projects.map((project,index)=><button key={project.id} id={`project-panel-${project.id}`} type="button" aria-haspopup="dialog" aria-pressed={project.id===state.selectedId} onClick={event=>open(project,event.currentTarget)}
-        onFocus={()=>hover(project.id)} onBlur={()=>hover(null)} onPointerEnter={event=>{if(event.pointerType==='mouse')hover(project.id)}} onPointerLeave={()=>hover(null)}>
-        <span>{String(index+1).padStart(2,'0')}</span>{project.title}<ArrowUpRight size={14} aria-hidden="true" />
-      </button>)}</div>
-      {!projects.length&&<p className="empty-state">New worlds are taking shape.</p>}
+  const [filter, setFilter] = useState<Project['category'] | null>(null)
+  const [selection, setSelection] = useState<{ project: Project; trigger: HTMLButtonElement } | null>(null)
+  const [stages, setStages] = useState<Record<string, string>>({})
+  const categories = [...new Set(projects.map(project => project.category))]
+  const ordered = [...projects].sort((first, second) => Number(Boolean(second.featured)) - Number(Boolean(first.featured)))
+
+  function open(project: Project, trigger: HTMLButtonElement) {
+    setSelection(current => ({ project, trigger: current?.trigger ?? trigger }))
+  }
+
+  useEffect(() => {
+    function revealLinkedProject(event: Event) {
+      const hash = (event as CustomEvent<string>).detail
+      if (projects.some(project => '#' + project.slug === hash)) setFilter(null)
+    }
+    window.addEventListener('portfolio:follow-link', revealLinkedProject)
+    return () => window.removeEventListener('portfolio:follow-link', revealLinkedProject)
+  }, [projects])
+
+  // Keep all mission anchors mounted for direct project URLs.
+  const isVisible = (project: Project) => !filter || filter === project.category
+  return <div className="project-collection">
+    {categories.length > 1 && <div className="project-filters" role="group" aria-label="Filter missions">
+      <button type="button" aria-pressed={!filter} onClick={() => setFilter(null)}>All</button>
+      {categories.map(category => <button key={category} type="button" aria-pressed={filter === category}
+        onClick={() => setFilter(category)}>{category}</button>)}
+    </div>}
+    {projects.length === 0 && <p className="empty-state">No projects are listed yet.</p>}
+    <div className="projects-grid">
+      {ordered.map(project => <ProjectCard key={project.id} project={project} number={projects.indexOf(project) + 1}
+        filtered={!isVisible(project)} onDetails={open} />)}
     </div>
+    {selection && <DetailBoundary onDismiss={() => setSelection(null)}>
+      <ProjectDetails project={selection.project} projects={projects} onSwitch={open}
+        number={projects.indexOf(selection.project) + 1} trigger={selection.trigger} onDismiss={() => setSelection(null)}
+        initialStageId={stages[selection.project.id]}
+        onStageChange={id => setStages(current => ({ ...current, [selection.project.id]: id }))} />
+    </DetailBoundary>}
   </div>
 }

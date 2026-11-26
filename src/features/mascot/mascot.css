@@ -1,176 +1,38 @@
-/* Sprite geometry, frame playback, and scene choreography. */
-.mascot-scene { --sprite-size: 448px; position: relative; display: grid; grid-template-rows: auto 340px auto; width: 100%; align-self: center; isolation: isolate; padding: 14px 0; }
-/* Opaque reading planes shield metadata from rotating guides and stars.
-   Atmosphere 0 → geometry 1 → character world 2 → reading/controls 3. */
-.scene-header { position: relative; z-index: 3; display: flex; justify-content: space-between; align-items: start; min-height: 38px; margin: 0 16px; background: transparent; }
-.scene-world { position: relative; z-index: 2; min-width: 0; }
-.scene-footer { position: relative; z-index: 3; display: grid; justify-items: center; gap: 12px; min-width: 0; background: transparent; }
-/* A square canvas keeps the halo circular; fade fully before its clipped edge. */
-.scene-sky { position: absolute; left: 50%; top: 235px; width: min(100%, 480px); aspect-ratio: 1; transform: translate(-50%, -50%); border-radius: 50%; z-index: 0; overflow: hidden; pointer-events: none; -webkit-mask-image: radial-gradient(circle at center, #000 35%, #000c 50%, #0006 65%, transparent 85%); mask-image: radial-gradient(circle at center, #000 35%, #000c 50%, #0006 65%, transparent 85%); }
-.scene-sky::before { content: ''; position: absolute; inset: 0; border-radius: 50%; background: radial-gradient(circle at 45% 42%, color-mix(in srgb, var(--accent) 12%, transparent), transparent 50%), radial-gradient(circle at 62% 56%, color-mix(in srgb, var(--cyan) 9%, transparent), transparent 50%), radial-gradient(circle at 35% 65%, color-mix(in srgb, var(--warm) 5%, transparent), transparent 45%); }
-.sky-star { position: absolute; width: 2px; height: 2px; border-radius: 50%; background: #dce5f8; opacity: .45; box-shadow: 0 0 4px #b8c9f050; animation: sky-twinkle var(--twinkle-duration) ease-in-out var(--twinkle-delay) infinite; }
-.sky-star:nth-child(3n) { width: 1.5px; height: 1.5px; background: var(--cyan); box-shadow: 0 0 6px color-mix(in srgb, var(--cyan) 65%, transparent); }
-.sky-star:nth-child(5n) { width: 2px; height: 2px; background: var(--warm); box-shadow: 0 0 5px color-mix(in srgb, var(--warm) 60%, transparent); }
-.sky-star:nth-child(4n + 2) { width: 2.5px; height: 2.5px; background: #ffffff; box-shadow: 0 0 7px #ffffff90; }
-.sky-star:nth-child(7n)::before, .sky-star:nth-child(7n)::after { content: ''; position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); background: linear-gradient(90deg, transparent, #ccecffb8, transparent); width: 11px; height: 1px; }
-.sky-star:nth-child(7n)::after { transform: translate(-50%, -50%) rotate(90deg); }
-@keyframes sky-twinkle { 0%, 100% { opacity: .2; transform: scale(.75); } 40% { opacity: .95; transform: scale(1.3); } 75% { opacity: .4; transform: scale(.9); } }
-.scene-coordinate { font-family: var(--mono); font-size: 11px; color: var(--faint); letter-spacing: .8px; line-height: 1.9; }
-.scene-coordinate > span { color: var(--accent); margin-left: 12px; }
-.scene-coordinate-right { text-align: right; }
-.scene-coordinate-right > span { margin: 0; color: var(--faint); font-size: 10px; letter-spacing: .4px; }
-/* Span header + world rows only: geometry never passes through the footer. */
-.scene-orbit-clip { position: absolute; grid-area: 1 / 1 / 3 / 2; inset: 0; overflow: clip; pointer-events: none; z-index: 1; }
-.scene-orbit { position: absolute; width: 350px; height: 350px; left: 50%; top: 60px; margin-left: -175px; border: 1.5px dashed var(--orbit-stroke); border-radius: 50%; box-shadow: 0 0 12px -2px color-mix(in srgb, var(--orbit-stroke) 35%, transparent); }
-.scene-orbit::before { content: ''; position: absolute; inset: 36px; border: 1px solid var(--orbit-inner); border-radius: 50%; box-shadow: 0 0 8px -1px color-mix(in srgb, var(--cyan) 30%, transparent), inset 0 0 8px -1px color-mix(in srgb, var(--cyan) 20%, transparent); }
-.scene-orbit::after { content: ''; position: absolute; top: 50%; left: -30px; right: -30px; height: 1px; background: var(--orbit-guide); }
-.cat-bubble { position: absolute; top: 32px; left: 50%; transform: translateX(-50%); width: max-content; max-width: 94%; font-family: var(--mono); font-size: 12px; line-height: 1.7; text-align: center; letter-spacing: -.3px; background: var(--surface-accent); border: 1px solid var(--accent-edge); color: var(--text); padding: 10px 14px; border-radius: 2px; z-index: 2; box-shadow: 4px 4px 0 #0e192e50; }
-.cat-bubble::after { content: ''; position: absolute; width: 8px; height: 8px; bottom: -5px; left: calc(50% - 4px); background: var(--surface-accent); border-right: 1px solid var(--accent-edge); border-bottom: 1px solid var(--accent-edge); transform: rotate(45deg); }
-.cat-stage { z-index: 1; isolation: isolate; --ground-offset: 30px; position: absolute; height: 270px; top: 65px; width: 100%; overflow-x: clip; }
-.cat-interaction { position: absolute; inset: 0; width: 100%; background: transparent; padding: 0; border-radius: 15px; z-index: 2; }
-.cat-interaction:focus-visible { outline-offset: -6px; }
-.cat-character { display: block; position: absolute; inset: 0; pointer-events: none; transform-origin: 50% calc(100% - var(--ground-offset)); }
-.cat-facing { position: absolute; inset: 0; transform-origin: 50% 65%; }
-.pixel-cat-renderer { position: absolute; inset: 0; }
-/* The generated catalog supplies the measured source ground reference.
-   Display sizes stay independent of native sprite resolution. */
-.pixel-cat-sprite { position: absolute; width: var(--sprite-size); height: var(--sprite-size); left: calc(50% - var(--sprite-size) / 2); top: calc(100% - var(--ground-offset) - var(--sprite-size) * var(--source-ground)); background-image: url('/mascot/cat-atlas.png'); background-repeat: no-repeat; background-size: calc(var(--atlas-columns) * var(--sprite-size)) calc(var(--atlas-rows) * var(--sprite-size)); background-position-y: calc(-1 * var(--sprite-row) * var(--sprite-size)); image-rendering: pixelated; animation: cat-frames var(--sprite-duration) steps(var(--frames)) infinite; animation-fill-mode: forwards; opacity: 0; }
-.pixel-cat-sprite[data-active=true] { opacity: 1; }
-@keyframes cat-frames { from { background-position-x: calc(-1 * var(--frame-start) * var(--sprite-size)); } to { background-position-x: calc(-1 * var(--frame-end) * var(--sprite-size)); } }
-@keyframes cat-pose { from { background-position-x: calc(-1 * var(--frame-start) * var(--sprite-size)); } to { background-position-x: calc(-1 * var(--frame-end) * var(--sprite-size)); } }
-.cat-shadow { z-index: 1; position: absolute; width: 245px; height: 19px; border-radius: 50%; bottom: calc(var(--ground-offset) - 9px); left: calc(50% - 122.5px); background: #030a1840; }
-.cat-floor { z-index: 1; position: absolute; height: 1px; bottom: var(--ground-offset); width: 82%; left: 9%; background: var(--accent-edge); }
-.cat-floor i { position: absolute; width: 5px; height: 5px; background: var(--orbit-guide); bottom: -2px; }
-.cat-floor i:nth-child(2) { right: 0; }
-.cat-floor i:nth-child(3) { left: 48%; bottom: -10px; width: 25px; height: 1px; opacity: .5; }
-.scene-caption { display: flex; justify-content: center; align-items: center; gap: 10px; font-family: var(--mono); font-size: 11px; color: var(--muted); padding-inline: 8px; }
-.scene-caption .status-dot { width: 4px; height: 4px; }
-.caption-id { color: var(--faint); font-size: 10px; margin-left: 4px; }
-.cat-hint { text-align: center; color: var(--faint); font-family: var(--mono); font-size: 11px; }
-.scene-terrain { position: absolute; bottom: calc(var(--ground-offset) - 44px); left: 0; width: 100%; height: 52px; z-index: 0; }
-.cat-zzz { position: absolute; top: 100px; right: 24%; font-family: var(--mono); font-size: 17px; color: var(--accent); }
-.cat-zzz span { display: inline-block; transform: translateY(-12px); padding-inline: 4px; }
-.cat-heart { position: absolute; top: 16px; left: 42%; color: var(--accent); font-size: 40px; }
-.mascot-scene[data-state=sleep] .pixel-cat-renderer { transform-origin: 50% calc(100% - var(--ground-offset)); animation: cat-breathe 3.6s ease-in-out infinite; }
-.cat-zzz { animation: cat-dream 3.6s ease-in-out infinite; }
-.cat-heart { animation: cat-affection .85s ease-out both; }
-.mascot-scene[data-running=false] .pixel-cat-renderer, .mascot-scene[data-running=false] .cat-zzz, .mascot-scene[data-running=false] .cat-heart { animation-play-state: paused; }
-.mascot-scene[data-running=false] .sky-star { animation-play-state: paused; }
-@keyframes cat-breathe { 50% { transform: scaleY(1.012); } }
-@keyframes cat-dream { 50% { transform: translateY(-4px); opacity: .6; } }
-@keyframes cat-affection { from { transform: translateY(16px) scale(.75); opacity: 0; } 30% { opacity: 1; } to { transform: translateY(-16px) scale(1.05); opacity: 0; } }
-@media (min-width: 1600px) {
-  .mascot-scene { transform-origin: center; }
-  .scene-sky { width: min(100%, 520px); }
+.astronaut-stage { position: absolute; inset: 0; pointer-events: none; }
+.astronaut-position {
+  position: absolute;
+  left: 50%;
+  top: 49%;
+  width: min(67%, 336px);
+  width: round(down, min(67%, 336px), 2px);
+  aspect-ratio: 1;
+  border-radius: 30%;
+  translate: -50% -50%;
+  background: transparent;
+  pointer-events: auto;
 }
-@media (max-width: 1100px) {
-  .mascot-scene { --sprite-size: 384px; }
-  .scene-sky { top: 230px; width: min(100%, 390px); }
-  .scene-orbit { width: 300px; height: 300px; margin-left: -150px; top: 80px; }
-  .scene-caption { font-size: 10px; }
-  .caption-id { display: none; }
+.astronaut-reveal, .astronaut-float, .astronaut-sprite { position: absolute; inset: 0; display: block; pointer-events: none; }
+.astronaut-float {
+  --drift-x: 9px;
+  --drift-y: 30px;
+  animation: astronaut-drift-y 9.6s ease-in-out infinite paused, astronaut-drift-x 9.6s ease-in-out -2.4s infinite paused;
+  image-rendering: pixelated;
 }
-@media (max-width: 899px) {
-  .mascot-scene { --sprite-size: 352px; grid-template-rows: auto 300px auto; }
-  .scene-sky { top: 215px; width: min(100%, 350px); }
-  .scene-coordinate { font-size: 10px; }
-  .scene-coordinate-right { font-size: 9px; }
-  .scene-orbit { width: 270px; height: 270px; margin-left: -135px; }
-  .cat-bubble { font-size: 10px; top: 24px; }
-  .cat-stage { --ground-offset: 45px; top: 30px; }
-  .cat-hint { font-size: 10px; }
-  .cat-shadow { width: 180px; left: calc(50% - 90px); }
+.astronaut-position[data-running=true] .astronaut-float { animation-play-state: running; }
+.astronaut-sprite {
+  background-position: 0 0;
+  background-size: calc(var(--atlas-columns) * 100%) calc(var(--atlas-rows) * 100%);
+  background-repeat: no-repeat;
+  image-rendering: pixelated;
+}
+@keyframes astronaut-drift-y {
+  0%, 100% { transform: translate3d(0, 0, 0); }
+  50% { transform: translate3d(0, calc(-1 * var(--drift-y)), 0); }
+}
+@keyframes astronaut-drift-x {
+  0%, 100% { translate: calc(-1 * var(--drift-x)); }
+  50% { translate: var(--drift-x); }
 }
 @media (max-width: 767px) {
-  .mascot-scene { --sprite-size: min(352px, calc(100vw - 80px)); grid-template-rows: auto 280px auto; max-width: 470px; margin-inline: auto; margin-top: 4px; }
-  .scene-sky { top: 171px; width: min(100%, 330px); }
-  .sky-star { box-shadow: none; }
-  .scene-coordinate-right { font-size: 9px; }
-  .scene-orbit { width: 270px; height: 270px; top: 36px; }
-  .cat-bubble { top: 12px; font-size: 11px; }
-  .cat-stage { top: 10px; }
-  .scene-caption { font-size: 10px; }
-  .cat-hint { font-size: 10px; }
+  .astronaut-float { --drift-x: 4px; --drift-y: 14px; }
 }
-@media (max-width: 359px) {
-  .scene-sky { top: 165px; width: min(100%, 300px); }
-  .scene-orbit { width: 240px; height: 240px; margin-left: -120px; top: 45px; }
-  .scene-coordinate-right { font-size: 9px; }
-  .scene-coordinate-right > span { font-size: 9px; }
-  .cat-bubble { font-size: 10px; }
-  .scene-caption { font-size: 10px; }
-  .cat-hint { font-size: 10px; }
-}
-@media (prefers-reduced-motion: reduce) {
-  .pixel-cat-sprite { background-position-x: calc(-1 * var(--frame-start) * var(--sprite-size)) !important; }
-}
-
-/* Moon Garden: a framed habitat, with the cat grounded in a layered landscape. */
-.mascot-scene { --sprite-size: 384px; grid-template-rows: 54px 360px auto; padding: 0; border: 1px solid var(--module-line); border-radius: 100px 12px 12px 12px; background: var(--surface-inset); box-shadow: 0 24px 80px #050b172e; overflow: clip; }
-.scene-header { margin: 0; padding: 22px 24px 0 44px; }
-.scene-coordinate { font-size: 9px; letter-spacing: .6px; }
-.scene-coordinate-right { font-size: 8px; }
-.scene-coordinate-right > span { font-size: 7px; }
-.scene-header .scene-coordinate > span { margin-left: 5px; }
-.scene-sky { width: 100%; height: 414px; top: 0; left: 0; transform: none; border-radius: 0; mask-image: none; -webkit-mask-image: none; background: radial-gradient(ellipse at 50% 62%, #82adff12, transparent 65%); }
-.scene-sky::before { border-radius: 0; }
-.scene-orbit { opacity: .6; width: 320px; height: 320px; top: 52px; margin-left: -160px; border-style: dotted; box-shadow: none; }
-.scene-orbit::before { inset: 26px; border-style: dashed; opacity: .4; box-shadow: none; }
-.scene-orbit::after { display: none; }
-.garden-scenery { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; z-index: 0; }
-.cat-bubble { top: 48px; max-width: 88%; font-size: 10px; padding: 9px 12px; border-radius: 5px; background: var(--surface-accent); box-shadow: 3px 3px 0 #0e192e80; }
-.cat-bubble::after { background: var(--surface-accent); }
-.cat-stage { top: 92px; height: 270px; --ground-offset: 65px; }
-.cat-floor { width: 74%; left: 13%; background: var(--accent); }
-.scene-terrain { left: 5%; width: 90%; }
-.cat-shadow { width: 210px; left: calc(50% - 105px); }
-.scene-footer { padding: 18px 12px; gap: 12px; border-top: 1px solid var(--module-line); background: var(--surface-inset); }
-.scene-caption { font-size: 10px; }
-.caption-id { display: none; }
-.cat-controls { gap: 0; width: auto; border: 1px solid var(--line); border-radius: 6px; overflow: hidden; }
-.cat-controls button { border: 0; border-radius: 0; background: transparent; padding-inline: 21px; font-size: 11px; min-width: 76px; }
-.cat-controls button + button { border-left: 1px solid var(--line); }
-.cat-controls button[aria-pressed=true] { color: var(--accent); background: var(--surface-accent); }
-.cat-hint { font-size: 9px; }
-.cat-zzz { top: 60px; right: 18%; }
-.cat-heart { top: 0; }
-@media(max-width: 1100px) and (min-width: 768px) {
-  .mascot-scene { --sprite-size: 288px; grid-template-rows: 54px 330px auto; border-top-left-radius: 64px; }
-  .scene-header { padding-inline: 22px 14px; }
-  .scene-coordinate { font-size: 8px; }
-  .scene-coordinate-right > span { display: none; }
-  .cat-stage { top: 70px; }
-  .cat-bubble { top: 34px; font-size: 9px; }
-  .scene-orbit { width: 260px; height: 260px; margin-left: -130px; top: 72px; }
-  .cat-controls button { padding-inline: 14px; min-width: 64px; }
-}
-@media(max-width: 767px) {
-  .mascot-scene { --sprite-size: 320px; grid-template-rows: 50px 300px auto; max-width: 480px; margin-top: 0; border-top-left-radius: 64px; }
-  .scene-header { padding: 18px 18px 0 28px; }
-  .scene-coordinate { font-size: 8px; }
-  .scene-coordinate-right > span { display: none; }
-  .scene-sky { top: 0; height: 350px; }
-  .cat-bubble { top: 26px; font-size: 10px; }
-  .cat-stage { top: 50px; --ground-offset: 70px; }
-  .scene-orbit { width: 250px; height: 250px; margin-left: -125px; top: 60px; }
-  .scene-footer { padding: 16px 10px; }
-}
-@media(max-width: 359px) {
-  .mascot-scene { --sprite-size: 256px; }
-  .cat-controls button { padding-inline: 16px; min-width: 68px; }
-  .cat-bubble { font-size: 9px; }
-  .scene-orbit { width: 230px; height: 230px; margin-left: -115px; }
-}
-.cat-toy { position: absolute; bottom: calc(var(--ground-offset) + 10px); right: 13%; font-size: 24px; color: var(--warm); pointer-events: none; opacity: 0; z-index: 3; }
-.cat-toy[data-active=true] { opacity: 1; animation: toy-hop 1.8s ease-in-out infinite; }
-.mascot-scene[data-running=false] .cat-toy { animation-play-state: paused; }
-@keyframes toy-hop { 50% { transform: translate(-12px, -20px) rotate(90deg); } }
-
-/* Intentional major stars on the circular guide, independent of cat routines. */
-.scene-orbit { opacity: .8; border-color: var(--orbit-stroke); }
-.scene-orbit .orbit-star { position: absolute; width: 3px; height: 3px; border-radius: 50%; background: var(--cyan); transform: translate(-50%, -50%); box-shadow: 0 0 5px #7dceef77; animation: orbit-gleam var(--twinkle-duration) ease-in-out var(--twinkle-delay) infinite; }
-.scene-orbit .orbit-star[data-emphasis=primary] { width: 5px; height: 5px; background: #eef9ff; box-shadow: 0 0 5px #e8eff8aa, 0 0 11px #82adff77; }
-.orbit-star[data-emphasis=primary]::before, .orbit-star[data-emphasis=primary]::after { content: ''; position: absolute; left: 50%; top: 50%; width: 11px; height: 1px; transform: translate(-50%, -50%); background: linear-gradient(90deg, transparent, #d6f2ffc0, transparent); }
-.orbit-star[data-emphasis=primary]::after { transform: translate(-50%, -50%) rotate(90deg); }
-@keyframes orbit-gleam { 0%, 100% { opacity: .55; } 50% { opacity: 1; } }
-.mascot-scene[data-running=false] .orbit-star { animation-play-state: paused; }

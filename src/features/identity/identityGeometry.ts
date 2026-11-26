@@ -3,8 +3,8 @@ import type { CSSProperties } from 'react'
 // One physical model supplies CSS dimensions and tessellation. Six chords per
 // quarter circle stay within .206px of the rounded lip, with shared endpoints.
 export const identityGeometry = {
-  depth: 18, recess: 3, radius: 24, inset: 12, segments: 6,
-  pitch: 2, yaw: -13, perspective: 1500,
+  depth: 15, recess: 3, radius: 20, inset: 9, segments: 6,
+  pitch: 2, yaw: -12, perspective: 2800,
 } as const
 const { radius, inset, segments } = identityGeometry
 export const identityStyle = {

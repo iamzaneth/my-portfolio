@@ -1,21 +1,19 @@
 import ChapterBody from '@/features/chapters/ChapterBody'
+import SectionHeading from '@/components/SectionHeading'
 import { ArrowUpRight } from 'lucide-react'
 import { projects } from '@/data/projects'
 import { profile } from '@/data/profile'
 import ProjectCollection from '@/features/projects/ProjectCollection'
-import SectionHeading from '@/components/SectionHeading'
 
 export default function Projects() {
   return (
-    <section id="projects" className="section-space projects-section">
-      <ChapterBody label="Projects">
-        <div className="project-heading-anchor">
-        <SectionHeading number="03" label="THE PROJECT UNIVERSE" aside="Choose a world. Explore the engineering behind it.">Engineering worlds.<span className="text-accent"> Connected.</span></SectionHeading>
-        </div>
+    <section id="projects" className="projects-section" aria-labelledby="projects-title">
+      <ChapterBody>
+        <SectionHeading chapter="projects" aside="Explore the architecture, implementation, and decisions behind my projects.">Engineering <span>missions.</span></SectionHeading>
         <ProjectCollection projects={projects} />
-        <a href={profile.github} target="_blank" rel="noreferrer" className="github-more mt-5 flex min-h-11 items-center justify-end gap-[9px] text-[12px] hover:text-accent
-          max-md:mt-4 max-md:flex-wrap max-md:justify-start [&>span]:mr-1 [&>span]:text-faint
-          max-md:[&>span]:basis-full [&>svg]:text-accent" data-reveal><span>There’s more in the making.</span> Follow the commits on GitHub <ArrowUpRight size={16} /></a>
+        <div className="archive-footer" data-enter>
+          <a href={profile.github} target="_blank" rel="noreferrer" className="text-link">Follow the commits on GitHub <ArrowUpRight size={16} aria-hidden="true" /></a>
+        </div>
       </ChapterBody>
     </section>
   )

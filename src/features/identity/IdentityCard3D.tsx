@@ -2,6 +2,7 @@ import { useId, useRef, useState, type PointerEvent } from 'react'
 import { Sparkles } from 'lucide-react'
 import { profile } from '@/data/profile'
 import { useMotionPreference } from '@/hooks/useMotionPreference'
+import { useActivity } from '@/hooks/useActivity'
 import { identityStyle, shellCorners, straightEdges, wellCorners } from './identityGeometry'
 import './identity-card.css'
 
@@ -17,7 +18,9 @@ const fields = [
 export default function IdentityCard3D() {
   const [flipped, setFlipped] = useState(false)
   const reducedMotion = useMotionPreference()
+  const stage = useRef<HTMLDivElement>(null)
   const tilt = useRef<HTMLDivElement>(null)
+  const visible = useActivity(stage)
   const id = useId()
 
   function point(event: PointerEvent<HTMLButtonElement>) {
@@ -26,8 +29,8 @@ export default function IdentityCard3D() {
     const bounds = event.currentTarget.getBoundingClientRect()
     const x = Math.max(-1, Math.min(1, (event.clientX - bounds.left) / bounds.width * 2 - 1))
     const y = Math.max(-1, Math.min(1, (event.clientY - bounds.top) / bounds.height * 2 - 1))
-    tilt.current?.style.setProperty('--pointer-x', `${-y * 2}deg`)
-    tilt.current?.style.setProperty('--pointer-y', `${x * 3}deg`)
+    tilt.current?.style.setProperty('--pointer-x', `${-y * 4}deg`)
+    tilt.current?.style.setProperty('--pointer-y', `${x * 5}deg`)
   }
 
   function resetTilt() {
@@ -36,7 +39,7 @@ export default function IdentityCard3D() {
   }
 
   return (
-    <div className="identity-stage" style={identityStyle} data-face={flipped ? 'back' : 'front'}>
+    <div ref={stage} className="identity-stage" style={identityStyle} data-running={visible && !reducedMotion}>
       <div className="identity-aura" aria-hidden="true" />
       <div className="identity-shadow" aria-hidden="true" />
       <div className="identity-float">
@@ -62,7 +65,9 @@ export default function IdentityCard3D() {
                 </div>
               </div>
               <div className="identity-face identity-back" id={`${id}-back`} aria-hidden={!flipped} inert={!flipped}>
-                <div className="identity-header"><span>{profile.alias.toUpperCase()}<span className="identity-header-dot">.</span></span><Sparkles size={16} aria-hidden="true" /></div>
+                <div className="identity-header"><span>{profile.alias.toUpperCase()}<span className="identity-header-dot">.</span></span>
+                  <span className="identity-header-caption">CREW ID <Sparkles size={14} aria-hidden="true" /></span>
+                </div>
                 <dl className="identity-fields">{fields.map(([label, value]) => <div key={label}><dt>{label}</dt><dd>{value}</dd></div>)}</dl>
               </div>
               {straightEdges.map(edge => (
@@ -82,7 +87,8 @@ export default function IdentityCard3D() {
           Face content stays semantic sibling content, outside button semantics. */}
       <button className="identity-flip" type="button" aria-label="Flip card: Zaneth identity" aria-pressed={flipped}
         aria-describedby={`${id}-state`} aria-controls={`${id}-front ${id}-back`}
-        onClick={() => setFlipped(current => !current)} onPointerMove={point} onPointerLeave={resetTilt} onBlur={resetTilt} />
+        onClick={() => setFlipped(current => !current)}
+        onPointerMove={point} onPointerLeave={resetTilt} onPointerCancel={resetTilt} onBlur={resetTilt} />
       <span className="sr-only" id={`${id}-state`} role="status">{flipped ? 'Back: personal and technical details.' : 'Front: portrait and identity.'}</span>
     </div>
   )

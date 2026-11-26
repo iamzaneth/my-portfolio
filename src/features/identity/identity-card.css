@@ -1,6 +1,3 @@
-/* The original reveal → float → camera → tilt → flip ownership is preserved.
-   Clipping and reflections stay on the printed faces, never the 3D structure. */
-.identity-reveal { min-width: 0; display: grid; justify-items: center; align-self: center; }
 .identity-stage {
   --id-width: 290px;
   --id-half-depth: calc(var(--id-depth) / 2);
@@ -8,7 +5,7 @@
   position: relative;
   width: min(var(--id-width), calc(100% - 24px));
 }
-.identity-float { position: relative; aspect-ratio: .7; animation: identity-float 5.6s ease-in-out infinite; }
+.identity-float { position: relative; aspect-ratio: .7; animation: identity-float 5.6s ease-in-out infinite paused; }
 .identity-float, .identity-scene, .identity-tilt, .identity-body, .identity-well-group { transform-style: preserve-3d; }
 .identity-scene { width: 100%; height: 100%; perspective: var(--id-perspective); }
 .identity-tilt { width: 100%; height: 100%; transform: rotateX(calc(var(--id-pitch) + var(--pointer-x, 0deg))) rotateY(calc(var(--id-yaw) + var(--pointer-y, 0deg))); transition: transform 280ms var(--ease-out); }
@@ -16,13 +13,13 @@
 .identity-body[data-flipped=true] { transform: rotateY(180deg); }
 /* The substantial lip is a separate plane, 3px in front of its printed insert.
    Its opening is joined to the insert by inward-facing straight/curved walls. */
-.identity-shell { position: absolute; inset: 0; border: var(--id-inset) solid #080b12; border-color: #303949 #11151e #080c13 #222a39; border-radius: var(--id-radius); backface-visibility: hidden; box-shadow: inset 0 0 0 1px #5a6e8c38, inset 0 1px 0 #82adff20, inset 1px 0 0 #7dceef12; }
+.identity-shell { position: absolute; inset: 0; border: var(--id-inset) solid #1a2037; border-color: #444f6b #343655 #252b48 #465475; border-radius: var(--id-radius); backface-visibility: hidden; box-shadow: inset 0 0 0 1px #ccd4ff55, inset 0 2px 2px #030614d9, 0 0 0 1px #7484ae3d; }
 .identity-shell-front { transform: translateZ(var(--id-half-depth)); }
 .identity-shell-back { transform: rotateY(180deg) translateZ(var(--id-half-depth)); }
 .identity-face { position: absolute; inset: var(--id-inset); backface-visibility: hidden; border-radius: calc(var(--id-radius) - var(--id-inset)); overflow: hidden; color: var(--text); background-color: #101a2b; background-image: linear-gradient(130deg, #82adff0e, transparent 55%, #7dceef05); box-shadow: inset 0 0 0 1px #02050db3; }
 .identity-front { transform: translateZ(var(--id-panel-z)); }
 .identity-back { transform: rotateY(180deg) translateZ(var(--id-panel-z)); padding: 18px; }
-/* --- Back face header (unchanged) --- */
+
 .identity-header { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
 .identity-header > span:first-child { font-weight: 800; letter-spacing: -.055em; }
 .identity-header-dot { color: var(--cyan); }
@@ -42,7 +39,6 @@
 .identity-front-top { display: flex; flex-direction: column; gap: 2px; }
 .identity-brand { font-size: 28px; font-weight: 800; letter-spacing: -.055em; line-height: 1; color: #fff; text-shadow: 0 1px 8px rgba(0, 0, 0, .45); }
 .identity-developer { font: 10px/1.5 var(--mono); letter-spacing: 2.5px; color: rgba(255, 255, 255, .72); text-shadow: 0 1px 4px rgba(0, 0, 0, .5); }
-.identity-front-bottom {}
 .identity-front-bottom h3 { font-size: 19px; line-height: 1.35; letter-spacing: -.45px; font-weight: 650; color: #fff; text-shadow: 0 1px 10px rgba(0, 0, 0, .55); }
 .identity-front-bottom p { margin-top: 5px; font: 11px/1.55 var(--mono); color: var(--cyan); text-transform: uppercase; text-wrap: balance; text-shadow: 0 1px 6px rgba(0, 0, 0, .6); }
 .identity-back .identity-header { height: 32px; padding-bottom: 12px; border-bottom: 1px solid #95b8ff30; }
@@ -56,11 +52,11 @@
    quadrant; the four straight walls terminate at the shared tangent points. */
 /* A broad matte core spans the full depth. Narrow specular bands suggest
    machined lip transitions without tapering any physical wall. */
-.identity-edge { position: absolute; backface-visibility: hidden; background-color: color-mix(in srgb, #8290a8 var(--edge-light, 30%), #080c14); background-image: linear-gradient(90deg, #c4d3e055 0px, #82adff25 1px, transparent 2px, transparent calc(100% - 2px), #7dceef1c calc(100% - 1px), #02050d99); }
+.identity-edge { position: absolute; backface-visibility: hidden; background-color: color-mix(in srgb, #a8bdf0 var(--edge-light, 30%), #141a31); background-image: linear-gradient(90deg, #c4d3e055 0px, #82adff25 1px, transparent 2px, transparent calc(100% - 2px), #ac94f950 calc(100% - 1px), #02050d99); }
 .identity-edge-left, .identity-edge-right { top: var(--id-radius); width: var(--id-depth); height: calc(100% - 2 * var(--id-radius)); }
 .identity-edge-left { --edge-light: 42%; left: 0; transform: translateX(-50%) rotateY(-90deg); }
 .identity-edge-right { --edge-light: 28%; left: 100%; transform: translateX(-50%) rotateY(90deg); }
-.identity-edge-top, .identity-edge-bottom { left: var(--id-radius); width: calc(100% - 2 * var(--id-radius)); height: var(--id-depth); background-image: linear-gradient(0deg, #c4d3e055 0px, #82adff25 1px, transparent 2px, transparent calc(100% - 2px), #7dceef1c calc(100% - 1px), #02050d99); }
+.identity-edge-top, .identity-edge-bottom { left: var(--id-radius); width: calc(100% - 2 * var(--id-radius)); height: var(--id-depth); background-image: linear-gradient(0deg, #c4d3e055 0px, #82adff25 1px, transparent 2px, transparent calc(100% - 2px), #ac94f950 calc(100% - 1px), #02050d99); }
 .identity-edge-top { --edge-light: 47%; top: 0; transform: translateY(-50%) rotateX(90deg); }
 .identity-edge-bottom { --edge-light: 14%; top: 100%; transform: translateY(-50%) rotateX(-90deg); }
 .identity-edge-corner { width: var(--id-depth); }
@@ -86,43 +82,31 @@
 }
 .identity-shadow {
   position: absolute;
-  inset: 18px 8px 30px;
+  inset: auto -12% -14px;
+  height: 52px;
   pointer-events: none;
-  border-radius: 28px;
-  background: radial-gradient(ellipse at 50% 50%, rgba(2, 8, 24, 0.70) 0%, rgba(2, 8, 24, 0.30) 65%, transparent 100%);
-  filter: blur(18px);
-  transform: translate(5px, 16px);
+  background: radial-gradient(ellipse, #07091dc7, transparent 68%);
 }
 .identity-flip { position: absolute; inset: -12px; border: 0; border-radius: 24px; background: transparent; padding: 0; cursor: pointer; }
 .identity-flip:focus-visible { outline: 2px solid var(--accent); outline-offset: 5px; border-radius: 24px; }
 @keyframes identity-float { 0%, 100% { transform: translateY(2px); } 50% { transform: translateY(-5px); } }
-@media (min-width: 768px) { .identity-stage { --id-width: 300px; } }
-@media (min-width: 768px) and (max-width: 899px) { .about-section .about-grid { grid-template-columns: 1fr; } }
-@media (min-width: 1280px) {
-  .identity-stage { --id-width: clamp(300px, calc((100svh - 310px) * .7), 340px); }
+
+.portfolio[data-chapter=about] .identity-stage[data-running=true] .identity-float { animation-play-state: running; }
+.identity-back { background-image: linear-gradient(150deg, #192a47, #0e172c 59%, #242847); }
+.identity-header-caption { display: flex; align-items: center; gap: 6px; color: #bac3e5; font: 9px var(--mono); letter-spacing: .09em; }
+.identity-edge-corner { margin-block: -.2px; padding-block: .2px; box-sizing: content-box; }
+@media (min-width: 1024px) {
+  .identity-stage { --id-width: clamp(272px, calc((100svh - 342px) * .7), 344px); }
+}
+@media (min-width: 1280px) and (min-height: 850px) {
   .identity-brand { font-size: 34px; }
-  .identity-developer { font-size: 11px; }
-  .identity-front-bottom h3 { font-size: 20px; }
-  .identity-front-content { padding: 16px 18px 18px; }
-  .identity-back { padding: 22px; }
-  .identity-fields { gap: 14px; margin-top: 18px; }
+  .identity-back { padding: 23px; }
+  .identity-fields { gap: 13px; margin-top: 16px; }
   .identity-fields dd { font-size: 14px; }
-  .identity-fields > div:first-child dd { font-size: 21px; }
 }
-@media (min-width: 1600px) and (min-height: 900px) { .identity-stage { --id-width: 350px; } }
-@media (max-width: 359px) {
-  .identity-brand { font-size: 24px; }
-  .identity-front-content { padding: 10px 12px 12px; }
-  .identity-front-bottom h3 { font-size: 16px; }
-  .identity-front-bottom p { font-size: 10px; }
-  .identity-back { padding: 14px; }
-  .identity-back .identity-header { height: 28px; padding-bottom: 10px; }
-  .identity-fields { gap: 6px; margin-top: 12px; }
-  .identity-fields dd { font-size: 12px; }
-  .identity-fields > div:first-child dd { font-size: 17px; }
+@media (max-width: 380px) {
+  .identity-stage { --id-width: 272px; }
+  .identity-back { padding: 16px; }
+  .identity-fields { gap: 7px; margin-top: 12px; }
 }
-@media (prefers-reduced-motion: reduce) {
-  .identity-float { animation: none; }
-  .identity-tilt { transform: rotateX(var(--id-pitch)) rotateY(var(--id-yaw)); transition: none; }
-  .identity-body { transition: none; }
-}
+:root[data-motion=reduced] .identity-tilt { transform: rotateX(var(--id-pitch)) rotateY(var(--id-yaw)); }

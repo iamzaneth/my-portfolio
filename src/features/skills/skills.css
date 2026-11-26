@@ -1,26 +1,28 @@
-/* A single capability map; detailed content lives in the native dialog top layer. */
-.technology-map { position:relative; display:flex; flex-direction:column; justify-content:center; flex:1; min-height:0; padding:clamp(22px,3vw,42px); border:1px solid var(--module-line); border-radius:16px; background:linear-gradient(125deg,#121a2a99,#0b122480); overflow:hidden; }
-.capability-links { position:absolute; inset:8% 5%; pointer-events:none; opacity:.35; }
-.capability-links svg { width:100%; height:100%; fill:var(--cyan); }
-.capability-links path { fill:none; stroke:#94b7c55c; stroke-width:1; vector-effect:non-scaling-stroke; }
-.technology-map-heading { position:relative; display:flex; align-items:center; justify-content:space-between; gap:18px; color:var(--muted); font:9px/1.7 var(--mono); letter-spacing:1.3px; }
-.technology-map-heading > span:last-child { display:flex; gap:8px; align-items:center; }
-.technology-clusters { position:relative; display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:clamp(16px,2vw,26px); padding-block:24px; }
-.technology-cluster { min-width:0; text-align:left; border:1px solid #a0b7cf26; border-radius:11px; background:linear-gradient(135deg,#131c30e8,#0a1023ed); padding:clamp(18px,2vw,28px); transition:border-color .25s,background .25s,box-shadow .25s; }
-.technology-cluster:hover,.technology-cluster[data-selected=true] { border-color:#83d4df80; background:linear-gradient(135deg,#1a2b3be8,#111932ed); box-shadow:0 8px 32px #05071340; }
-.capability-top { display:flex; align-items:center; justify-content:space-between; gap:12px; margin-bottom:16px; }
-.capability-icon { display:grid; place-items:center; width:44px; height:44px; flex-shrink:0; border-radius:9px; color:var(--cyan); background:#6ed1df0d; border:1px solid #7bcbd51a; }
-.capability-kind { display:flex; gap:14px; color:var(--muted); font:10px/1.6 var(--mono); }
-.capability-kind small { font-size:9px; color:var(--faint); }
-.technology-cluster strong { display:block; color:var(--text); font-size:clamp(18px,1.6vw,23px); font-weight:550; letter-spacing:-.5px; }
-.capability-description { display:block; margin-top:8px; color:var(--muted); font-size:13px; line-height:1.75; }
-.capability-action { display:flex; justify-content:space-between; align-items:center; gap:12px; margin-top:20px; color:#a7dbe2; font-size:11px; }
-.constellation-caption { position:relative; margin:0; color:var(--muted); font-size:11px; line-height:1.8; }
-.toolkit-footnote { display:flex; align-items:center; gap:12px; margin-top:18px; color:var(--faint); font-size:12px; line-height:1.9; }
-.toolkit-footnote .status-dot { width:4px; height:4px; background:var(--accent); box-shadow:none; }
+.technology-map { padding: 0 0 6px; }
+.engineering-core { display: flex; gap: 10px; width: fit-content; align-items: center; margin-inline: auto; padding: 10px 19px; border: 1px solid #6e95d65e; border-radius: 7px; color: #c5dcff; background: #141e36; font: 12px/1.5 var(--mono); }
+.capability-links { display: block; width: 100%; height: clamp(43px, 8vh, 66px); overflow: visible; }
+.capability-links path { fill: none; stroke: #7694c675; stroke-width: 1px; vector-effect: non-scaling-stroke; transition: stroke 180ms, opacity 180ms; }
+.technology-map:has(.technology-cluster:is(:hover, :focus-visible, [data-selected=true])) .capability-links path { opacity: .46; }
+.technology-map:has([data-skill=ai]:is(:hover, :focus-visible, [data-selected=true])) [data-link=ai],
+.technology-map:has([data-skill=data]:is(:hover, :focus-visible, [data-selected=true])) [data-link=data],
+.technology-map:has([data-skill=analysis]:is(:hover, :focus-visible, [data-selected=true])) [data-link=analysis],
+.technology-map:has([data-skill=engineering]:is(:hover, :focus-visible, [data-selected=true])) [data-link=engineering] { opacity: 1; stroke: #a9caff; stroke-width: 1.5px; }
+.technology-clusters { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; }
+.technology-cluster { display: flex; flex-direction: column; min-width: 0; min-height: 182px; padding: clamp(14px, 1.6vw, 22px); text-align: left; border: 1px solid #40527c92; border-radius: 10px; color: var(--text); background: linear-gradient(155deg, #151f35, #0e1528); transition: border 180ms, background-color 180ms; }
+.technology-cluster:is(:hover, :focus-visible, [data-selected=true]) { border-color: #819ef0; }
+.capability-top { display: flex; align-items: center; justify-content: space-between; gap: 10px; width: 100%; margin-bottom: 16px; color: var(--cyan); }
+.capability-icon { display: grid; place-items: center; width: 40px; height: 40px; flex: none; border: 1px solid #718bd64e; border-radius: 8px; background: #2947753d; color: #a9caff; }
+.technology-cluster strong { font-size: clamp(15px, 1.45vw, 22px); line-height: 1.25; font-weight: 780; letter-spacing: -.035em; }
+.capability-description { display: block; margin-top: 7px; color: var(--muted); font-size: 13px; line-height: 1.55; }
+.capability-tools { display: block; margin-top: auto; padding-top: 15px; color: var(--cyan); font: 10px/1.5 var(--mono); }
+.skill-technologies button { min-height: 44px; padding: 3px 12px; border: 1px solid #6a85b355; border-radius: 5px; color: var(--muted); font: 12px var(--mono); }
+.skill-technologies button:is(:hover, [aria-pressed=true]) { border-color: var(--cyan); color: var(--text); background: #233556; }
+.skill-technology-detail { margin-top: 16px; padding: 12px 15px; border-left: 1px solid var(--indigo); background: #141e33; color: var(--muted); font-size: 14px; line-height: 1.65; }
+.skill-technology-detail strong { color: var(--text); }
+.skill-technology-detail .text-link { margin-top: 2px; }
 .skill-dialog { width:min(680px,calc(100% - 32px)); max-width:none; max-height:calc(100dvh - 40px); padding:0; margin:auto; overflow:hidden; border:1px solid #91bdcf40; border-radius:16px; color:var(--text); background:#0c1224; box-shadow:0 28px 100px #020510a0; animation:skill-dialog-enter .2s ease-out both; }
 .skill-dialog[open] { display:flex; flex-direction:column; }
-.skill-dialog::backdrop { background:#030611c9; backdrop-filter:blur(5px); }
+.skill-dialog::backdrop { background:#030611c9; }
 .skill-dialog[data-closing=true] { animation:skill-dialog-exit .2s ease-in both; }
 .skill-dialog-toolbar { display:flex; flex-shrink:0; justify-content:space-between; align-items:center; gap:14px; border-bottom:1px solid var(--module-line); padding:10px 24px; }
 .skill-dialog-toolbar > span { color:var(--muted); font:10px/1.6 var(--mono); letter-spacing:1px; }
@@ -33,7 +35,6 @@
 .skill-description { color:var(--muted); font-size:15px; line-height:1.9; }
 .skill-dialog h3 { margin:28px 0 16px; font-size:14px; font-weight:500; }
 .skill-technologies { display:flex; flex-wrap:wrap; gap:10px; padding:0; list-style:none; }
-.skill-technologies li { padding:9px 13px; border:1px solid #91bdcf26; background:#91bdcf08; border-radius:6px; color:var(--text); font-size:13px; }
 .skill-practice { margin-top:28px; padding-top:16px; border-top:1px solid var(--module-line); }
 .skill-practice summary { display:flex; align-items:center; justify-content:space-between; gap:14px; min-height:44px; color:var(--cyan); cursor:pointer; font-size:13px; list-style:none; }
 .skill-practice summary::-webkit-details-marker { display:none; }
@@ -41,23 +42,15 @@
 .skill-practice p { margin:12px 0 0; color:var(--muted); font-size:14px; line-height:1.9; }
 @keyframes skill-dialog-enter { from { opacity:0; transform:translateY(12px); } to { opacity:1; transform:translateY(0); } }
 @keyframes skill-dialog-exit { to { opacity:0; transform:translateY(8px); } }
-@media(min-width:1024px) and (min-height:600px) {
-  .skills-section .technology-map { flex:1 1 auto; }
-  .technology-clusters { padding-block:clamp(14px,2dvh,25px); }
+
+@media (max-width: 767px) {
+  .technology-clusters { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .capability-links { display: none; }
+  .engineering-core { margin: 0 0 14px; }
+  .skill-dialog-toolbar { padding-inline: 16px; }
 }
-@media(min-width:1024px) and (max-height:800px) {
-  .technology-map { padding:20px 28px; }
-  .technology-cluster { padding:15px 22px; }
-  .capability-top { margin-bottom:10px; }
-  .capability-icon { width:34px; height:34px; }
-  .capability-icon svg { width:22px; height:22px; }
-  .capability-action { margin-top:12px; }
-}
-@media(max-width:767px) {
-  .technology-clusters { grid-template-columns:1fr; gap:14px; }
-  .technology-map { padding:20px; }
-  .technology-map-heading { font-size:8px; }
-  .technology-map-heading > span:last-child { display:none; }
-  .capability-kind { font-size:9px; gap:8px; }
-  .skill-dialog-toolbar { padding-inline:16px; }
+@media (max-width: 427px) {
+  .technology-clusters { grid-template-columns: minmax(0, 1fr); }
+  .technology-cluster { min-height: 0; }
+  .capability-top { margin-bottom: 12px; }
 }
