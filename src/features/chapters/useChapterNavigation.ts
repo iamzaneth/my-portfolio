@@ -170,7 +170,7 @@ export function useChapterNavigation() {
     }
 
     function position(target: Destination) {
-      if (target.fromBelow) return bottom(target.index)
+      if (target.fromBelow && chapters[target.index].id !== 'about') return bottom(target.index)
       if (target.element && target.element !== sections[target.index] && target.element.getClientRects().length) {
         return clamp(topOf(target.element) - header.offsetHeight - 16)
       }
@@ -251,7 +251,8 @@ export function useChapterNavigation() {
       const locked = Boolean(travel)
       const boundary = locked ? scrollY : direction > 0 ? bottom(current) : top(current)
       const remaining = (boundary - scrollY) * direction
-      const result = gesture.feed(delta, mode, performance.now(), remaining > 2, locked)
+      const canRead = chapters[current].id !== 'about' && remaining > 2
+      const result = gesture.feed(delta, mode, performance.now(), canRead, locked)
       event.preventDefault()
       if (result === 'read') scrollTo(scrollY + direction * Math.min(Math.abs(delta), remaining))
       if (result === 'advance') adjacent(direction)
