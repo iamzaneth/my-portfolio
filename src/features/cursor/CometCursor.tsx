@@ -16,7 +16,6 @@ export default function CometCursor() {
     const segments = Array.from(root.querySelectorAll<HTMLElement>('.comet-segment'))
     const sparkles = Array.from(root.querySelectorAll<HTMLElement>('.comet-sparkle'))
     const capability = matchMedia('(hover: hover) and (pointer: fine)')
-    const reduced = matchMedia('(prefers-reduced-motion: reduce)')
     const points = Array.from({ length: trailSize + 1 }, () => ({ x: 0, y: 0, at: 0 }))
     const bursts: (Animation | undefined)[] = []
     let next = 0
@@ -33,17 +32,15 @@ export default function CometCursor() {
       frame = 0
       const latest = points[(next - 1 + points.length) % points.length]
       const age = Math.max(0, now - latest.at)
-      const quiet = reduced.matches
-      const life = quiet ? 315 : trailLife
-      const length = quiet ? 37 + speed * 14 : 52 + speed * 68
-      const width = quiet ? 2.35 : 3 + speed * .9
+      const length = 52 + speed * 68
+      const width = 3 + speed * .9
       let distance = 0
       let used = 0
 
-      if (count > 1 && age < life) {
-        const fade = (1 - age / life) ** 1.7
+      if (count > 1 && age < trailLife) {
+        const fade = (1 - age / trailLife) ** 1.7
         head.style.transform = `translate3d(${latest.x}px, ${latest.y}px, 0)`
-        head.style.opacity = String(fade * (quiet ? .64 : Math.min(1, .84 + speed * .06)))
+        head.style.opacity = String(fade * Math.min(1, .84 + speed * .06))
         for (let i = 1; i < count && distance < length && used < segments.length; i++) {
           const a = points[(next - i + points.length) % points.length]
           const b = points[(next - i - 1 + points.length) % points.length]
@@ -51,7 +48,7 @@ export default function CometCursor() {
           const dy = b.y - a.y
           const span = Math.hypot(dx, dy)
           const segmentAge = Math.max(age, now - b.at)
-          if (segmentAge >= life) break
+          if (segmentAge >= trailLife) break
           const drawn = Math.min(span, length - distance)
           const angle = Math.atan2(dy, dx)
           // Subdivide fast samples so long strokes still taper and change color.
@@ -65,7 +62,7 @@ export default function CometCursor() {
             element.style.width = `${piece + 1}px`
             element.style.setProperty('--trail-color', colors[Math.min(colors.length - 1, Math.floor((1 - taper) * colors.length))])
             element.style.transform = `translate3d(${x}px, ${y - .5}px, 0) rotate(${angle}rad) scaleY(${thickness})`
-            element.style.opacity = String((1 - segmentAge / life) ** 1.7 * (.16 + taper * .84) * (quiet ? .72 : 1))
+            element.style.opacity = String((1 - segmentAge / trailLife) ** 1.7 * (.16 + taper * .84))
           }
           distance += drawn
         }
@@ -80,32 +77,29 @@ export default function CometCursor() {
       active = used
     }
 
-    function emit(x: number, y: number, directionX: number, directionY: number, quiet: boolean) {
+    function emit(x: number, y: number, directionX: number, directionY: number) {
       const index = sparkle++ % sparkleCount
       const element = sparkles[index]
-      const wake = quiet ? 3 : 9
-      const drift = (Math.random() - .5) * (quiet ? 12 : 31) - directionX * wake
-      const drop = quiet ? 10 + Math.random() * 10 : 33 + Math.random() * 40
-      const strength = quiet ? .55 : .95
+      const wake = 9
+      const drift = (Math.random() - .5) * 31 - directionX * wake
+      const drop = 33 + Math.random() * 40
       // The particle keeps some of the travel's direction before falling away.
       function pose(offset: number, opacity: number, scale: number) {
         const dy = drop * offset ** 1.55 - directionY * wake * offset
-        return { offset, opacity: opacity * strength, transform: `translate(${drift * offset}px, ${dy}px) scale(${scale})` }
+        return { offset, opacity: opacity * .95, transform: `translate(${drift * offset}px, ${dy}px) scale(${scale})` }
       }
       bursts[index]?.cancel()
       element.style.translate = `${x}px ${y}px`
-      element.style.setProperty('--dust-size', `${1.5 + Math.random() * (quiet ? .9 : 1.7)}px`)
+      element.style.setProperty('--dust-size', `${1.5 + Math.random() * 1.7}px`)
       element.style.setProperty('--dust-color', dustColors[index % dustColors.length])
       bursts[index] = element.animate(
-        quiet
-          ? [pose(0, .75, .8), pose(.22, 1, 1), pose(1, 0, .3)]
-          : [pose(0, .58, .82), pose(.17, 1, 1.15), pose(.37, .41, .69), pose(.57, .78, .94), pose(1, 0, .25)],
-        { duration: quiet ? 340 + Math.random() * 125 : 560 + Math.random() * 270 },
+        [pose(0, .58, .82), pose(.17, 1, 1.15), pose(.37, .41, .69), pose(.57, .78, .94), pose(1, 0, .25)],
+        { duration: 560 + Math.random() * 270 },
       )
     }
 
     function move(event: PointerEvent) {
-      if (event.pointerType !== 'mouse' || modal || document.hidden) return
+      if (event.pointerType !== 'mouse' || modal) return
       const now = performance.now()
       const { clientX: x, clientY: y } = event
       if (count) {
@@ -122,13 +116,12 @@ export default function CometCursor() {
         } else {
           const velocity = Math.min(2.7, distance / Math.max(elapsed, 6))
           speed += (velocity - speed) * .36
-          const quiet = reduced.matches
           dustDistance += distance
-          if (dustDistance >= (quiet ? 35 : 12) && now - lastSparkle >= (quiet ? 92 : 32)) {
-            const amount = !quiet && speed > .95 ? 2 : 1
+          if (dustDistance >= 12 && now - lastSparkle >= 32) {
+            const amount = speed > .95 ? 2 : 1
             for (let i = 0; i < amount; i++) {
               const along = (i + .4) / amount
-              emit(last.x + dx * along, last.y + dy * along, dx / distance, dy / distance, quiet)
+              emit(last.x + dx * along, last.y + dy * along, dx / distance, dy / distance)
             }
             dustDistance = 0
             lastSparkle = now
@@ -161,23 +154,17 @@ export default function CometCursor() {
     function sync() {
       window.removeEventListener('pointermove', move)
       stop()
-      if (capability.matches && !document.hidden) window.addEventListener('pointermove', move, { passive: true })
+      if (capability.matches) window.addEventListener('pointermove', move, { passive: true })
     }
 
     sync()
     capability.addEventListener('change', sync)
-    reduced.addEventListener('change', sync)
-    document.addEventListener('visibilitychange', sync)
     document.documentElement.addEventListener('pointerleave', stop)
-    window.addEventListener('blur', stop)
     window.addEventListener('portfolio:dialog-open', opened)
     window.addEventListener('portfolio:dialog-close', closed)
     return () => {
       capability.removeEventListener('change', sync)
-      reduced.removeEventListener('change', sync)
-      document.removeEventListener('visibilitychange', sync)
       document.documentElement.removeEventListener('pointerleave', stop)
-      window.removeEventListener('blur', stop)
       window.removeEventListener('portfolio:dialog-open', opened)
       window.removeEventListener('portfolio:dialog-close', closed)
       window.removeEventListener('pointermove', move)

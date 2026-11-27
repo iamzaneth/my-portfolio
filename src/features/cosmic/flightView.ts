@@ -1,8 +1,8 @@
 import { voyagePosition } from '@/features/chapters/flightPath'
 
-export function flightView(position: number, width: number, height: number, compact: boolean, reduced: boolean) {
+export function flightView(position: number, width: number, height: number, compact: boolean) {
   const world = voyagePosition(position)
-  const distance = reduced ? .18 : compact ? .62 : 1
+  const distance = compact ? .62 : 1
   return {
     x: world.x * distance,
     y: world.y * distance,

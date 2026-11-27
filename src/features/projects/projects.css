@@ -108,7 +108,6 @@
 .event-packet { position: absolute; top: 0; left: 0; width: 100%; height: 5px; animation: event-travel 5s linear infinite; }
 .event-packet::after { content: ''; display: block; width: 5px; height: 5px; border-radius: 50%; background: var(--warm); }
 .packet-two { animation-delay: -2.5s; }
-.pipeline-art[data-running=false] .event-packet { animation-play-state: paused; }
 @keyframes event-travel { from { transform: translateX(0); opacity: 0; } 5%, 95% { opacity: 1; } to { transform: translateX(100%); opacity: 0; } }
 
 
@@ -147,6 +146,3 @@
 .mission-worlds { display: flex; flex-wrap: wrap; flex: none; gap: 7px; padding: 8px 22px; border-bottom: 1px solid var(--line); }
 .mission-worlds button { min-height: 44px; padding: 6px 12px; color: var(--muted); font-size: 13px; }
 .mission-worlds button:is(:hover, [aria-current]) { color: var(--text); background: var(--surface-accent); border-radius: 5px; }
-@media (prefers-reduced-motion: reduce) {
-  .event-packet { display: none; }
-}

@@ -5,7 +5,7 @@
   position: relative;
   width: min(var(--id-width), calc(100% - 14px));
 }
-.identity-float { position: relative; aspect-ratio: .7; animation: identity-float 5.6s ease-in-out infinite paused; }
+.identity-float { position: relative; aspect-ratio: .7; animation: identity-float 5.6s ease-in-out infinite; }
 .identity-float, .identity-scene, .identity-tilt, .identity-body, .identity-well-group { transform-style: preserve-3d; }
 .identity-scene { width: 100%; height: 100%; perspective: var(--id-perspective); perspective-origin: 50% 40%; }
 .identity-tilt { width: 100%; height: 100%; transform: rotateX(calc(var(--id-pitch) + var(--pointer-x, 0deg))) rotateY(calc(var(--id-yaw) + var(--pointer-y, 0deg))); transition: transform 280ms var(--ease-out), --reflection-x 240ms var(--ease-out), --reflection-y 240ms var(--ease-out); }
@@ -118,7 +118,6 @@
 .identity-flip:focus-visible { outline: 2px solid var(--accent); outline-offset: 5px; border-radius: 24px; }
 @keyframes identity-float { 0%, 100% { transform: translateY(2px); } 50% { transform: translateY(-5px); } }
 
-.portfolio[data-chapter=about] .identity-stage[data-running=true] .identity-float { animation-play-state: running; }
 .identity-back { background-image: radial-gradient(ellipse at 0 0, #4a658343, transparent 58%), linear-gradient(150deg, #182641, #0d1528 61%, #282846); }
 .identity-header-caption { display: flex; align-items: center; gap: 6px; color: #bac3e5; font: 9px var(--mono); letter-spacing: .09em; }
 .identity-edge-corner { margin-block: -.2px; padding-block: .2px; box-sizing: content-box; }
@@ -135,8 +134,4 @@
   .identity-stage { --id-width: 272px; }
   .identity-back { padding: 16px; }
   .identity-fields { gap: 7px; margin-top: 12px; }
-}
-@media (prefers-reduced-motion: reduce) {
-  .identity-float { animation: none; }
-  .identity-tilt, .identity-body { transition-duration: 160ms; }
 }

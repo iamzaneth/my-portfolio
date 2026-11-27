@@ -1,20 +1,17 @@
-import { useId, useRef, useState, type CSSProperties } from 'react'
+import { useId, useState, type CSSProperties } from 'react'
 import { Activity, ArrowRight, Database, Radio, Server, Workflow } from 'lucide-react'
 import type { Project } from '@/types/portfolio'
-import { useActivity } from '@/hooks/useActivity'
 
 const icons = { source: Radio, stream: Workflow, storage: Database, backend: Server, chart: Activity }
 
 export default function PipelineVisual({ project, initialStageId, onStageChange }: { project: Project; initialStageId?: string; onStageChange?: (id: string) => void }) {
   const stages = project.pipeline ?? []
   const [selected, setSelected] = useState(() => Math.max(0, stages.findIndex(stage => stage.id === initialStageId)))
-  const container = useRef<HTMLDivElement>(null)
-  const running = useActivity(container)
   const id = useId()
   const stage = stages[selected]
   if (!stage) return null
 
-  return <div ref={container} className="pipeline-art" data-running={running}>
+  return <div className="pipeline-art">
     <div className="pipeline-top"><span><span className="pipeline-logo" aria-hidden="true">{project.title[0]}</span> {project.title}</span><span className="diagram-label">Interactive architecture</span></div>
     <div className="pipeline-title"><strong>{project.visualTitle ?? 'A closer look at the system.'}</strong><p>Select a stage to look under the hood.</p></div>
     <div className="pipeline-route" tabIndex={stages.length > 5 ? 0 : undefined} role={stages.length > 5 ? 'region' : undefined} aria-label={stages.length > 5 ? `${project.title} scrollable architecture` : undefined}>

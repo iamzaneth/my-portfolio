@@ -1,7 +1,6 @@
 import { useId, useRef, useState, type PointerEvent } from 'react'
 import { Sparkles } from 'lucide-react'
 import { profile } from '@/data/profile'
-import { useActivity } from '@/hooks/useActivity'
 import { identityStyle, shellCorners, straightEdges, wellCorners } from './identityGeometry'
 import './identity-card.css'
 
@@ -16,9 +15,7 @@ const fields = [
 
 export default function IdentityCard3D() {
   const [flipped, setFlipped] = useState(false)
-  const stage = useRef<HTMLDivElement>(null)
   const tilt = useRef<HTMLDivElement>(null)
-  const visible = useActivity(stage)
   const id = useId()
 
   function point(event: PointerEvent<HTMLButtonElement>) {
@@ -41,7 +38,7 @@ export default function IdentityCard3D() {
   }
 
   return (
-    <div ref={stage} className="identity-stage" style={identityStyle} data-running={visible} data-flipped={flipped}>
+    <div className="identity-stage" style={identityStyle} data-flipped={flipped}>
       <div className="identity-aura" aria-hidden="true" />
       <div className="identity-shadow" aria-hidden="true" />
       <div className="identity-float">

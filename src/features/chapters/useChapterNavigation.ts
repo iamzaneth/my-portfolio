@@ -27,7 +27,6 @@ export function useChapterNavigation() {
   useEffect(() => {
     const sections = chapters.map(({ id }) => document.getElementById(id)!)
     const desktop = matchMedia('(min-width: 1024px) and (any-hover: hover) and (any-pointer: fine)')
-    const reduced = matchMedia('(prefers-reduced-motion: reduce)')
     const header = document.querySelector<HTMLElement>('.site-header')!
     const gesture = new WheelGesture()
     let current = 0
@@ -213,7 +212,7 @@ export function useChapterNavigation() {
       const span = Math.abs(distance)
       const durationBase = desktop.matches ? travelDuration : compactTravelDuration
       // The duration bound leaves headroom for the peak projected speed.
-      const duration = reduced.matches ? 420 : Math.max(
+      const duration = Math.max(
         durationBase + Math.max(0, span - 1) * 190,
         3 * span / maxTravelSpeed,
       )

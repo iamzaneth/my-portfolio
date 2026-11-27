@@ -1,6 +1,7 @@
 import { useId, useLayoutEffect, useRef, type KeyboardEvent, type MouseEvent } from 'react'
 import { createPortal } from 'react-dom'
 import { ArrowUpRight, Check, X } from 'lucide-react'
+import { closeAnimatedDialog } from '@/components/closeAnimatedDialog'
 import type { Project } from '@/types/portfolio'
 import ProjectActions from './ProjectActions'
 import ProjectVisual from './ProjectVisual'
@@ -20,8 +21,6 @@ interface ProjectDetailsModalProps {
 
 export default function ProjectDetailsModal({ project, projects, onSwitch, number, trigger, onDismiss, initialStageId, onStageChange }: ProjectDetailsModalProps) {
   const dialog = useRef<HTMLDialogElement>(null)
-  const closeTimer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined)
-  const closing = useRef(false)
   const titleId = useId()
   const summaryId = useId()
   const documentation = externalUrl(project.detailsUrl)
@@ -42,7 +41,6 @@ export default function ProjectDetailsModal({ project, projects, onSwitch, numbe
     })
     element.showModal()
     return () => {
-      clearTimeout(closeTimer.current)
       if (element.open) element.close()
       body.style.cssText = previousBodyStyle
       window.scrollTo({ left: scroll.x, top: scroll.y, behavior: 'instant' })
@@ -55,12 +53,7 @@ export default function ProjectDetailsModal({ project, projects, onSwitch, numbe
   }, [trigger])
 
   function requestClose() {
-    const element = dialog.current
-    if (!element?.open || closing.current) return
-    closing.current = true
-    element.dataset.closing = 'true'
-    // Animationend closes normally; this also handles interrupted animations.
-    closeTimer.current = setTimeout(() => element.close(), 230)
+    closeAnimatedDialog(dialog.current, 'project-dialog-exit')
   }
 
   function backdropClick(event: MouseEvent<HTMLDialogElement>) {
@@ -82,8 +75,7 @@ export default function ProjectDetailsModal({ project, projects, onSwitch, numbe
   return createPortal(<dialog className="project-dialog" ref={dialog} aria-labelledby={titleId} aria-describedby={summaryId}
     onKeyDown={cycleFocus}
     onCancel={event => { event.preventDefault(); requestClose() }}
-    onClose={event => { if (!event.currentTarget.open) onDismiss() }} onClick={backdropClick}
-    onAnimationEnd={event => { if (event.target === event.currentTarget && event.animationName === 'project-dialog-exit') event.currentTarget.close() }}>
+    onClose={event => { if (!event.currentTarget.open) onDismiss() }} onClick={backdropClick}>
     <div className="project-dialog-toolbar">
       <span><i className="dialog-pixel" aria-hidden="true" /> Mission control <span className="dialog-number">/ {String(number).padStart(2, '0')}</span></span>
       <button type="button" className="project-dialog-close" autoFocus onClick={requestClose} aria-label="Close project details"><span>Close</span><X size={20} aria-hidden="true" /></button>

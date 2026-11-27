@@ -1,6 +1,7 @@
 import { useId, useLayoutEffect, useRef, useState, type KeyboardEvent, type MouseEvent } from 'react'
 import { createPortal } from 'react-dom'
 import { ArrowUpRight, X } from 'lucide-react'
+import { closeAnimatedDialog } from '@/components/closeAnimatedDialog'
 import { skills } from '@/data/skills'
 import { projects } from '@/data/projects'
 import { technologyDescriptions } from '@/data/technologyDescriptions'
@@ -10,8 +11,6 @@ import SkillDisclosure from './SkillDisclosure'
 type Skill = (typeof skills)[number]
 export default function SkillDetailsModal({ skill, trigger, onDismiss }: { skill: Skill; trigger: HTMLButtonElement; onDismiss: () => void }) {
   const dialog = useRef<HTMLDialogElement>(null)
-  const timer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined)
-  const closing = useRef(false)
   const title = useId(), description = useId()
   const Icon = skillIcons[skill.icon]
   const [technology, setTechnology] = useState<string | null>(null)
@@ -24,7 +23,6 @@ export default function SkillDetailsModal({ skill, trigger, onDismiss }: { skill
     Object.assign(body.style, { position: 'fixed', top: `${-position.y}px`, left: `${-position.x}px`, width: '100%', overflow: 'hidden', paddingRight: `${(parseFloat(getComputedStyle(body).paddingRight) || 0) + gutter}px` })
     element.showModal()
     return () => {
-      clearTimeout(timer.current)
       if (element.open) element.close()
       body.style.cssText = previous
       window.scrollTo({ left: position.x, top: position.y, behavior: 'instant' })
@@ -37,10 +35,7 @@ export default function SkillDetailsModal({ skill, trigger, onDismiss }: { skill
   }, [trigger])
 
   function close() {
-    if (!dialog.current?.open || closing.current) return
-    closing.current = true
-    dialog.current.dataset.closing = 'true'
-    timer.current = setTimeout(() => dialog.current?.close(), 220)
+    closeAnimatedDialog(dialog.current, 'skill-dialog-exit')
   }
   function backdrop(event: MouseEvent<HTMLDialogElement>) {
     if (event.target !== event.currentTarget) return

@@ -63,11 +63,11 @@ export function createStarfield(canvas: HTMLCanvasElement, invalidate: () => voi
     context.setTransform(dpr, 0, 0, dpr, 0, 0)
   }
 
-  function draw(view: FlightView, velocity: number, reduced: boolean) {
+  function draw(view: FlightView, velocity: number) {
     if (!context || !width || !height) return
     const now = performance.now()
     const dt = now - previousTime
-    const trail = !reduced && Math.abs(velocity) > .00014 && dt > 3 && dt < 56 ? previous : undefined
+    const trail = Math.abs(velocity) > .00014 && dt > 3 && dt < 56 ? previous : undefined
     previous = view
     previousTime = now
     const halfWidth = width * .5
