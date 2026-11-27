@@ -14,14 +14,16 @@ const placements = [
   { figure: figures.toolkit, x: 1.43, y: -1.30, z: 4.42, size: 1.83, light: .75, horizon: 4.42, angle: 8 },
   { figure: figures.projects, x: -1.79, y: 1.31, z: 4.12, size: 1.8, light: .68, horizon: 4.52, angle: -12 },
   { figure: figures.contact, x: .89, y: -1.96, z: 6.2, size: 2.4, light: .73, horizon: 5.62, angle: -4 },
-].map(placement => {
+].map((placement, chapter) => {
   const { figure } = placement
   const points = new Map(figure.stars.map(star => [star.id, star]))
   const path = figure.connections.map(([start, finish]) => {
     const a = points.get(start)!, b = points.get(finish)!
     return 'M' + a.x.toFixed(1) + ' ' + a.y.toFixed(1) + 'L' + b.x.toFixed(1) + ' ' + b.y.toFixed(1)
   }).join('')
-  return { ...placement, path }
+  // Keep each destination's landmark at its authored arrival depth. Once
+  // placed it remains fixed in the world, including during reverse travel.
+  return { ...placement, z: placement.z + chapter * .297, path }
 })
 
 const fade = (t: number) => Math.max(0, Math.min(1, t))

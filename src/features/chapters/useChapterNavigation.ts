@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react'
 import { chapters, type ChapterId } from './chapters'
 import { createChapterMotion } from './chapterMotion'
 import { WheelGesture, wheelPixels } from './gestureModel'
+import { travelProgress, travelVelocity } from './flightPath'
 
 type Destination = { index: number; hash: string; element?: HTMLElement; fromBelow?: boolean }
 type Travel = {
@@ -13,7 +14,7 @@ type Travel = {
   reading: number
   focus: boolean
 }
-const travelDuration = 1100
+const travelDuration = 940
 const compactTravelDuration = 850
 const maxTravelSpeed = .0075 // chapter intervals per millisecond
 const nativeTravelLead = .68
@@ -221,13 +222,13 @@ export function useChapterNavigation() {
         started ??= now
         const t = Math.min(1, (now - started) / duration)
         if (t === 1) { finish(next); return }
-        const eased = t ** 3 * (10 + t * (6 * t - 15))
+        const eased = travelProgress(t)
         next.eased = eased
         scrollTo(next.start + (next.end - next.start) * eased)
         motion.publish({
           position: origin.position + distance * eased,
           reading: origin.reading + (next.reading - origin.reading) * eased,
-          velocity: distance * 30 * (t * (1 - t)) ** 2 / duration,
+          velocity: distance * travelVelocity(t) / duration,
         })
         frame = requestAnimationFrame(tick)
       }

@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
 import { WheelGesture, wheelPixels } from '../src/features/chapters/gestureModel.ts'
-import { voyagePosition } from '../src/features/chapters/flightPath.ts'
+import { voyagePosition, travelProgress, travelVelocity } from '../src/features/chapters/flightPath.ts'
 
 test('normalizes pixel, line, and page deltas', () => {
   assert.equal(wheelPixels(2, 0, 650), 2)
@@ -68,5 +68,20 @@ test('a direct trip and consecutive chapter trips share the same world positions
     for (const axis of ['x', 'y', 'z']) {
       assert.ok(Math.abs(current[axis] - (home[axis] + (contact[axis] - home[axis]) * t)) < 1e-10)
     }
+  }
+})
+
+test('travel accelerates once and settles without overshoot; velocity matches displacement', () => {
+  assert.equal(travelProgress(0), 0)
+  assert.equal(travelProgress(1), 1)
+  assert.equal(travelVelocity(0), 0)
+  assert.equal(travelVelocity(1), 0)
+  let previous = 0
+  for (let i = 1; i < 1000; i++) {
+    const t = i / 1000, p = travelProgress(t), h = 1e-6
+    assert.ok(p > previous && p < 1)
+    assert.ok(Math.abs((travelProgress(t + h) - travelProgress(t - h)) / (2 * h) - travelVelocity(t)) < 1e-7)
+    assert.ok(travelVelocity(t) <= travelVelocity(.4) + 1e-9)
+    previous = p
   }
 })

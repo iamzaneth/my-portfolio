@@ -4,8 +4,8 @@ import { createCosmicEnvironment } from './cosmicEnvironment'
 const colors = ['#9dbafa', '#c8d9ff', '#b0a4f5']
 const depthBands = [
   { count: 120, near: 2.8, span: 4.2, spread: 5.7, size: .63, light: .63, streak: 0, streakEvery: 1, exposure: 0 },
-  { count: 96, near: 1.32, span: 2.75, spread: 3.1, size: .87, light: .77, streak: 15, streakEvery: 4, exposure: 35 },
-  { count: 64, near: .56, span: 1.66, spread: 1.58, size: 1.05, light: .94, streak: 64, streakEvery: 2, exposure: 103 },
+  { count: 96, near: 1.32, span: 2.75, spread: 3.1, size: .87, light: .77, streak: 20, streakEvery: 4, exposure: 40 },
+  { count: 64, near: .56, span: 1.66, spread: 1.58, size: 1.05, light: .94, streak: 84, streakEvery: 2, exposure: 122 },
 ]
 
 function seededStars() {
@@ -29,7 +29,7 @@ function seededStars() {
 
 const bands = seededStars()
 bands.push({ count: 9, near: .42, span: 3.6, spread: 2.6, size: 1.18, light: .58,
-  streak: 64, streakEvery: 2, exposure: 103,
+  streak: 84, streakEvery: 2, exposure: 122,
   stars: Array.from({ length: 9 }, (_, i) => ({
     x: Math.sin(i * 127.1 + 4) * 2.6, y: Math.sin(i * 311.7 + 9) * 2.6,
     z: (i * .417) % 3.6, size: .8, light: .65, color: colors[i % colors.length],
@@ -106,7 +106,7 @@ export function createStarfield(canvas: HTMLCanvasElement, invalidate: () => voi
             const dx = x - (trail.centerX + (star.x - trail.x) * halfWidth / lastDepth)
             const dy = y - (trail.centerY + (star.y - trail.y) * halfHeight / lastDepth)
             const travel = Math.hypot(dx, dy)
-            const desktopLimit = i % 6 === 0 ? band.streak : Math.min(45, band.streak)
+            const desktopLimit = i % 6 === 0 ? band.streak : Math.min(56, band.streak)
             const cap = compact ? desktopLimit * .28 : desktopLimit
             const length = Math.min(cap, travel / dt * band.exposure)
             if (length > (compact ? 3.5 : 4)) {
