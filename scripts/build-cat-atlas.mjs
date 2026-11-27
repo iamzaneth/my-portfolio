@@ -4,6 +4,8 @@ import { readFile, writeFile } from 'node:fs/promises'
 const fur = JSON.parse(await readFile(new URL('../assets/source/mascot/palette.json', import.meta.url), 'utf8'))
 const size = 96
 const columns = 8
+const relaxedArm = [33, 6]
+const sleepingArm = [22, -4]
 const poses = {
   neutral: {},
   inhale: { breath: 1 },
@@ -13,25 +15,25 @@ const poses = {
   glanceLeft: { gaze: [-1, 0] },
   glanceRight: { gaze: [1, 0] },
   glanceUp: { gaze: [0, -1] },
-  curious: { gaze: [-1, -1], hand: [72, 59], breath: 1 },
-  anticipate: { hand: [70, 63] },
-  lift: { hand: [77, 50] },
-  pawUp: { hand: [80, 40], smile: true },
-  waveOut: { hand: [83, 34], smile: true },
-  waveIn: { hand: [77, 33], smile: true },
-  balanceStart: { hand: [73, 59], boots: [-2, 1], tail: -1 },
-  balanceOut: { hand: [77, 57], boots: [-3, 0], tail: -2 },
-  balanceTuck: { hand: [74, 62], boots: [-1, -2], tail: 0 },
-  visorReach: { hand: [76, 48], gaze: [1, 0] },
-  visorTap: { hand: [72, 40], gaze: [1, -1] },
-  visorHold: { hand: [71, 39], gaze: [1, -1] },
-  jetReady: { hand: [72, 62], boots: [-2, 1], tail: -1 },
-  jetFire: { hand: [74, 59], boots: [-3, 0], tail: -2, jet: 2 },
-  jetFade: { hand: [74, 58], boots: [-2, 0], tail: -1, jet: 1 },
-  drowsy: { hand: [71, 62], lid: 'half' },
-  doze: { hand: [70, 63], lid: 'closed' },
-  rest: { hand: [70, 64], lid: 'closed', leftPaw: 1 },
-  restInhale: { hand: [70, 64], lid: 'closed', leftPaw: 1, breath: 1 },
+  curious: { gaze: [-1, -1], rightArm: [34, 22], breath: 1 },
+  anticipate: { rightArm: [31, -10] },
+  lift: { rightArm: [68, 110] },
+  pawUp: { rightArm: [91, 139], palm: 'edge', smile: true },
+  waveOut: { rightArm: [99, 128], palm: 'front', smile: true },
+  waveIn: { rightArm: [103, 145], palm: 'front', smile: true },
+  balanceStart: { leftArm: [37, 12], rightArm: [42, 21], boots: [-2, 1] },
+  balanceOut: { leftArm: [45, 24], rightArm: [58, 29], boots: [-3, 0] },
+  balanceTuck: { leftArm: [23, 0], rightArm: [26, 5], boots: [-1, -2] },
+  visorReach: { rightArm: [75, 126], gaze: [1, 0] },
+  visorTap: { rightArm: [78, 158], gaze: [1, -1] },
+  visorHold: { rightArm: [75, 163], gaze: [1, -1] },
+  jetReady: { rightArm: [28, 4], boots: [-2, 1] },
+  jetFire: { rightArm: [43, 18], boots: [-3, 0], jet: 2 },
+  jetFade: { rightArm: [43, 24], boots: [-2, 0], jet: 1 },
+  drowsy: { leftArm: [27, 3], rightArm: [27, 3], lid: 'half' },
+  doze: { leftArm: sleepingArm, rightArm: sleepingArm, lid: 'closed' },
+  rest: { leftArm: sleepingArm, rightArm: sleepingArm, lid: 'closed' },
+  restInhale: { leftArm: sleepingArm, rightArm: sleepingArm, lid: 'closed', breath: 1 },
 }
 const clips = {
   idle: [['neutral', 650], ['inhale', 530], ['fullBreath', 740], ['inhale', 550], ['neutral', 1450]],
@@ -63,7 +65,7 @@ const suitPalette = [ink, steel, silver, white, lilac, blue, glint, '#27375f', '
   '#6876a8', '#131824', '#a8c7f2', '#83ace4', '#c4c2fe']
 const colors = new Map([...Object.values(fur), ...suitPalette].map(color => [color, Buffer.from(color.slice(1) + 'ff', 'hex')]))
 
-function draw(index, { breath = 0, lid, gaze = [0, 0], hand = [72, 61], leftPaw = 0, boots = [-1, 2], tail = 0, smile, jet }) {
+function draw(index, { breath = 0, lid, gaze = [0, 0], leftArm = relaxedArm, rightArm = relaxedArm, boots = [-1, 2], palm, smile, jet }) {
   const column = index % columns
   const row = Math.floor(index / columns)
 
@@ -100,20 +102,50 @@ function draw(index, { breath = 0, lid, gaze = [0, 0], hand = [72, 61], leftPaw 
     if (edge) points.forEach(([x, y], i) => line(x, y, ...points[(i + 1) % points.length], edge))
   }
 
-  // Backpack and the angular tail sit behind the pressure suit.
+  function drawArm(side, [shoulderAngle, forearmAngle], pawFace) {
+    function atJoint([x, y], angle) {
+      // Angles turn outward from a hanging arm on either side of the suit.
+      const radians = angle * Math.PI / 180
+      const sine = Math.sin(radians)
+      const cosine = Math.cos(radians)
+      return ([out, down]) => [x + side * (out * cosine + down * sine), y - out * sine + down * cosine]
+    }
+
+    const shoulder = atJoint([47 + side * 15, 51 - breath], shoulderAngle)
+    const elbow = atJoint(shoulder([0, 8]), forearmAngle)
+    function armor(points, joint, color, edge) {
+      polygon(points.map(point => joint(point).map(Math.round)), color, edge)
+    }
+
+    armor([[-2,-3],[2,-3],[4,-1],[4,6],[2,9],[-2,9],[-4,6],[-4,0]], shoulder, silver, ink)
+    armor([[-2,-2],[1,-2],[3,0],[2,5],[-1,5],[-2,3]], shoulder, white)
+    armor([[-2,-2],[2,-2],[4,0],[4,5],[5,6],[4,9],[2,10],[-2,10],[-4,8],[-4,1]], elbow, silver, ink)
+    armor([[-2,2],[3,2],[3,5],[-2,5]], elbow, steel)
+    if (pawFace === 'front') {
+      armor([[-3,5],[3,5],[4,7],[3,10],[1,11],[-2,11],[-4,9],[-4,7]], elbow, '#6876a8', ink)
+      armor([[-2,6],[2,6],[2,7],[1,8],[-1,8],[-2,7]], elbow, fur.nose)
+      for (const toe of [[-2,9],[0,10],[2,9]]) {
+        pixel(...elbow(toe).map(Math.round), fur.nose)
+      }
+    } else if (pawFace === 'edge') {
+      armor([[-1,5],[2,5],[3,7],[2,10],[0,10],[-1,8]], elbow, white, ink)
+    } else {
+      armor([[-2,5],[2,5],[3,7],[2,9],[-2,9],[-3,7]], elbow, white)
+    }
+    armor([[-1,3],[2,3],[2,5],[-1,5]], elbow, lilac)
+  }
+
+  // Backpack and exhaust sit behind the pressure suit.
   if (jet) {
     polygon([[69,72],[74,72],[74,77],[71,81+jet],[69,78]], lilac)
     line(71, 75, 71, 79 + jet, glint, 2)
     pixel(73, 83 + jet, blue)
   }
   polygon([[52,42],[69,43],[75,49],[76,69],[72,75],[58,76],[50,65]], steel, ink)
-  polygon([[63,46],[69,46],[73,50],[74,67],[70,72],[64,72]], silver, ink)
+  polygon([[63,46],[69,46],[73,50],[74,67],[70,72],[64,72]], '#6876a8', ink)
   rect(67, 51, 5, 13, steel)
   rect(70, 52, 2, 8, blue)
   rect(71, 66, 2, 2, lilac)
-  polygon([[67,70],[82,69],[84,65],[76,62],[76,57],[91,52+tail],[93,58+tail],[84,61],[90,65],[88,73],[80,77],[70,78]], fur.shadow, ink)
-  line(78, 58, 90, 54 + tail, fur.fur, 2)
-  line(80, 74, 87, 69, fur.edge)
 
   // Two articulated boots share the same seam and sole geometry across clips.
   for (const [x, shift] of [[31, boots[0]], [49, boots[1]]]) {
@@ -124,10 +156,12 @@ function draw(index, { breath = 0, lid, gaze = [0, 0], hand = [72, 61], leftPaw 
     rect(x + 2, 74 + shift, 4, 2, glint)
   }
 
-  polygon([[35,45],[57,44],[64,51-breath],[66,66],[62,74],[54,77],[38,76],[30,71],[29,53-breath]], silver, ink)
-  polygon([[35,49],[55,47],[60,51],[61,63],[56,71],[39,71],[33,66],[33,53-breath]], white)
-  polygon([[33,67],[39,71],[56,71],[62,66],[62,73],[54,76],[39,76],[33,72]], steel)
-  line(36, 71, 58, 71, lilac, 2)
+  polygon([[35,45],[57,44],[64,51-breath],[67,57],[69,64],[68,69],[64,74],[56,78],[39,78],[32,75],[27,70],[26,64],[28,56],[30,51-breath]], silver, ink)
+  polygon([[35,49],[55,47],[61,51],[64,59],[65,65],[62,70],[55,73],[40,73],[33,70],[30,66],[30,60],[33,53-breath]], white)
+  polygon([[30,67],[35,71],[40,73],[55,73],[60,71],[65,66],[66,70],[62,74],[55,77],[39,77],[33,74]], steel)
+  line(35, 71, 41, 74, lilac, 2)
+  line(41, 74, 54, 74, lilac, 2)
+  line(54, 74, 60, 71, lilac, 2)
   rect(37, 52, 11, 7, steel)
   rect(38, 53, 9, 5, '#27375f')
   rect(39, 54, 3, 3, blue)
@@ -141,25 +175,9 @@ function draw(index, { breath = 0, lid, gaze = [0, 0], hand = [72, 61], leftPaw 
   rect(44, 66, 6, 3, steel)
   rect(46, 66, 2, 2, blue)
 
-  // Arms hinge from the same shoulders. Each pose draws exactly one glove per arm.
-  const pawY = leftPaw - Math.floor(breath / 2)
-  polygon([[31,47],[26,48-breath],[20,55-breath],[18,63+pawY],[20,69+pawY],[25,71+pawY],[31,67+pawY],[33,58]], silver, ink)
-  line(27, 50-breath, 21, 57-breath, white, 2)
-  line(20, 63+pawY, 28, 66+pawY, steel, 2)
-  rect(21, 66+pawY, 4, 2, lilac)
-  const [hx, handY] = hand
-  const hy = handY - Math.floor(breath / 2)
-  if (hy < 55) {
-    const elbowX = Math.max(73, hx-3)
-    polygon([[60,48],[66,49],[elbowX-3,50],[hx-4,hy+3],[hx-4,hy-2],[hx-1,hy-4],[hx+3,hy-4],[hx+5,hy-1],[hx+5,hy+4],[elbowX+3,56],[elbowX-2,60],[61,60]], silver, ink)
-    line(elbowX-2, 54, hx+1, hy+4, steel, 2)
-  } else {
-    polygon([[60,48],[66,49-breath],[69,55],[hx+4,hy-3],[hx+4,hy+3],[hx,hy+6],[hx-5,hy+4],[hx-5,hy],[61,60]], silver, ink)
-  }
-  line(63, 51-breath, 66, 55, white, 2)
-  rect(hx - 3, hy - 1, 6, 5, white)
-  line(hx - 3, hy + 3, hx + 2, hy + 3, steel)
-  rect(hx, hy, 2, 2, lilac)
+  // Both arms share the same armor and keep their length at the elbow.
+  drawArm(-1, leftArm)
+  drawArm(1, rightArm, palm)
 
   // Helmet seal, titanium shell, blue-tinted faceplate and specular pixels.
   polygon([[33,40],[61,40],[65,46],[61,51],[34,51],[28,46]], steel, ink)
@@ -176,14 +194,14 @@ function draw(index, { breath = 0, lid, gaze = [0, 0], hand = [72, 61], leftPaw 
   rect(73, 28, 2, 4, lilac)
 
   // The original tuxedo palette, white muzzle, pink ears and amber eyes.
-  polygon([[30,31],[30,24],[32,17],[35,18],[40,23],[51,23],[57,17],[60,17],[62,27],[63,34],[58,39],[49,42],[40,41],[33,38]], fur.ink, '#131824')
+  polygon([[28,31],[29,24],[31,17],[35,18],[40,23],[51,23],[57,17],[61,17],[64,26],[65,33],[63,37],[58,41],[50,42],[41,42],[34,40],[30,37]], fur.ink, '#131824')
   polygon([[32,23],[33,18],[37,23],[34,26]], fur.ear)
   polygon([[54,23],[58,18],[60,24],[58,26]], fur.ear)
-  polygon([[33,29],[37,25],[53,24],[60,29],[59,35],[54,39],[42,40],[36,37],[33,34]], fur.coat)
+  polygon([[30,30],[34,26],[41,25],[53,24],[60,28],[63,32],[62,36],[58,39],[51,41],[41,41],[35,39],[31,36]], fur.coat)
   line(34, 28, 38, 25, fur.edge)
   line(52, 25, 57, 27, fur.fur)
-  polygon([[44,32],[48,32],[49,35],[54,34],[58,36],[54,39],[48,41],[41,40],[37,37],[40,34],[44,35]], fur.whiteMid)
-  rect(43, 36, 8, 3, fur.white)
+  polygon([[44,32],[48,32],[49,35],[52,33],[57,33],[60,35],[60,37],[57,39],[52,41],[42,41],[37,40],[34,38],[33,36],[35,34],[38,33],[42,34],[44,35]], fur.whiteMid)
+  polygon([[36,36],[39,35],[45,36],[49,36],[54,35],[57,36],[57,38],[53,40],[42,40],[38,39],[36,38]], fur.white)
   rect(45, 35, 3, 2, fur.nose)
   rect(46, 37, 1, 1, fur.ink)
   if (smile) rect(45, 39, 3, 1, fur.ear)
@@ -199,8 +217,8 @@ function draw(index, { breath = 0, lid, gaze = [0, 0], hand = [72, 61], leftPaw 
       pixel(x + (gaze[0] < 0 ? 2 : 1), 28, fur.glint)
     }
   }
-  pixel(38, 36, fur.silver)
-  pixel(55, 36, fur.silver)
+  pixel(35, 36, fur.silver)
+  pixel(58, 36, fur.silver)
   line(26, 23, 30, 19, '#a8c7f2')
   line(26, 24, 26, 28, '#83ace4')
   line(31, 10, 41, 9, glint)

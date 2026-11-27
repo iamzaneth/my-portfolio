@@ -19,7 +19,7 @@ function chooseAction(previous?: Action) {
   return choices.find(({ weight }) => (roll -= weight) < 0)!.action
 }
 
-export function animateCat(stage: HTMLElement, sprite: HTMLElement) {
+export function animateCat(stage: HTMLElement, sprite: HTMLElement, onThrust: () => void) {
   let timer: ReturnType<typeof setTimeout>
   let action: Action = 'idle'
   let step = 0
@@ -43,6 +43,7 @@ export function animateCat(stage: HTMLElement, sprite: HTMLElement) {
   function draw() {
     const [frame, duration] = catSprites[action][step]
     show(frame)
+    if (action === 'jetpackCorrection' && step === 2) onThrust()
     frameUntil = performance.now() + duration
     schedule()
   }

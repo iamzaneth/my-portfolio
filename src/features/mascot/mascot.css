@@ -2,7 +2,7 @@
 .astronaut-position {
   position: absolute;
   left: 50%;
-  top: 49%;
+  top: 47%;
   width: min(67%, 336px);
   width: round(down, min(67%, 336px), 2px);
   aspect-ratio: 1;
@@ -13,29 +13,11 @@
 }
 .astronaut-reveal, .astronaut-float, .astronaut-sprite { position: absolute; inset: 0; display: block; pointer-events: none; }
 .astronaut-float {
-  --drift-x: 9px;
-  --drift-y: 30px;
-  animation: astronaut-drift-y 9.6s ease-in-out infinite paused, astronaut-drift-x 9.6s ease-in-out -2.4s infinite paused;
-  image-rendering: pixelated;
+  transform-origin: 50% 55%;
 }
-.astronaut-position[data-running=true] .astronaut-float { animation-play-state: running; }
 .astronaut-sprite {
   background-position: 0 0;
   background-size: calc(var(--atlas-columns) * 100%) calc(var(--atlas-rows) * 100%);
   background-repeat: no-repeat;
   image-rendering: pixelated;
-}
-@keyframes astronaut-drift-y {
-  0%, 100% { transform: translate3d(0, 0, 0); }
-  50% { transform: translate3d(0, calc(-1 * var(--drift-y)), 0); }
-}
-@keyframes astronaut-drift-x {
-  0%, 100% { translate: calc(-1 * var(--drift-x)); }
-  50% { translate: var(--drift-x); }
-}
-@media (max-width: 767px) {
-  .astronaut-float { --drift-x: 4px; --drift-y: 14px; }
-}
-@media (prefers-reduced-motion: reduce) {
-  .astronaut-float { --drift-x: 2px; --drift-y: 6px; }
 }
