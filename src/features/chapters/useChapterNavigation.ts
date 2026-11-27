@@ -1,14 +1,17 @@
 import { useEffect, useState } from 'react'
+import { anchorNativeScroll, createCosmicMotion, lerp, scrollPosition } from '@/features/cosmic/cosmicTravel'
 import { chapters, type ChapterId } from './chapters'
 import { WheelGesture, wheelPixels } from './gestureModel'
 
 type Destination = { index: number; hash: string; element?: HTMLElement; fromBelow?: boolean }
 type Travel = { target: Destination; from: number; end: number; focus: boolean }
-const travelDuration = 850
+const travelDuration = 780
+const minimumMsPerChapter = 375
 const modalOpen = () => Boolean(document.querySelector('dialog[open]'))
 
 export function useChapterNavigation() {
   const [active, setActive] = useState<ChapterId>('home')
+  const [motion] = useState(createCosmicMotion)
 
   useEffect(() => {
     const sections = chapters.map(({ id }) => document.getElementById(id)!)
@@ -26,6 +29,9 @@ export function useChapterNavigation() {
     let linkAfterDialog: Destination | undefined
     let locationKey = location.hash
     let lastY = scrollY
+    let motionY = scrollY
+    let stops: number[] = []
+    let nativeAnchor: ReturnType<typeof anchorNativeScroll>
     const previousRestoration = history.scrollRestoration
     history.scrollRestoration = 'manual'
 
@@ -38,6 +44,17 @@ export function useChapterNavigation() {
     const top = (index: number) => clamp(topOf(sections[index]) - header.offsetHeight)
     const bottom = (index: number) => Math.max(top(index), clamp(sections[index].getBoundingClientRect().bottom + scrollY - innerHeight))
     const hashFor = (index: number) => '#' + chapters[index].id
+    const flightWindow = () => (innerHeight - header.offsetHeight) * .86
+
+    function rememberNative() {
+      motionY = scrollY
+      nativeAnchor = anchorNativeScroll(motionY, motion.current.position, stops, flightWindow())
+    }
+
+    function refreshStops() {
+      stops = sections.map((_, index) => top(index))
+      if (!travel) rememberNative()
+    }
 
     function present(index: number) {
       if (presented === index) return
@@ -97,6 +114,14 @@ export function useChapterNavigation() {
         history.replaceState(history.state, '', locationKey)
       }
       present(current)
+      const y = scrollY
+      if (y !== motionY) {
+        const anchored = nativeAnchor?.(y)
+        if (anchored === undefined) nativeAnchor = undefined
+        const progress = anchored ?? scrollPosition(y, stops, flightWindow())
+        if (progress !== motion.current.position) motion.publish(progress, true)
+        motionY = y
+      }
     }
 
     function scheduleMeasure() {
@@ -117,6 +142,8 @@ export function useChapterNavigation() {
       cancel()
       scrollTo(position(target))
       current = target.index
+      motion.publish(target.index)
+      rememberNative()
       if (focus) {
         const element = target.element ?? sections[target.index]
         element.tabIndex = -1
@@ -139,13 +166,16 @@ export function useChapterNavigation() {
       if (from !== target.index) sections[from].setAttribute('data-departing', '')
       if (scrollY !== start) scrollTo(start)
 
+      const origin = motion.current.position
+      const duration = Math.max(travelDuration, minimumMsPerChapter * Math.abs(target.index - origin))
       let started: number | undefined
       function tick(now: number) {
         started ??= now
-        const t = Math.min(1, (now - started) / travelDuration)
+        const t = Math.min(1, (now - started) / duration)
         if (t === 1) { finish(next); return }
         const eased = t < .5 ? 4 * t ** 3 : 1 - (-2 * t + 2) ** 3 / 2
         scrollTo(start + (next.end - start) * eased)
+        motion.publish(lerp(origin, target.index, eased), true)
         frame = requestAnimationFrame(tick)
       }
       frame = requestAnimationFrame(tick)
@@ -229,10 +259,17 @@ export function useChapterNavigation() {
       if (travel) travel.end = position(travel.target)
       else if (desktop.matches) scrollTo(Math.min(bottom(current), Math.max(top(current), scrollY)))
       else scheduleMeasure()
+      refreshStops()
+    }
+
+    function holdMotion() {
+      cancel()
+      motion.publish(motion.current.position)
+      rememberNative()
     }
 
     function interrupt() {
-      cancel()
+      if (travel) holdMotion()
       scheduleMeasure()
     }
 
@@ -245,7 +282,7 @@ export function useChapterNavigation() {
 
     function beforeDialog() {
       dialogHoldingScroll = true
-      cancel()
+      holdMotion()
     }
 
     function afterDialog() {
@@ -260,9 +297,17 @@ export function useChapterNavigation() {
       scheduleMeasure()
     }
 
+    refreshStops()
     const initial = resolve(location.hash)
     if (initial) navigate(initial, { record: false, instant: true })
-    else scheduleMeasure()
+    else {
+      motion.publish(scrollPosition(scrollY, stops, flightWindow()))
+      rememberNative()
+      scheduleMeasure()
+    }
+    const layout = typeof ResizeObserver === 'function' ? new ResizeObserver(refreshStops) : null
+    sections.forEach(section => layout?.observe(section))
+    layout?.observe(header)
 
     window.addEventListener('scroll', scheduleMeasure, { passive: true })
     window.addEventListener('wheel', wheel, { passive: false })
@@ -281,6 +326,7 @@ export function useChapterNavigation() {
       cancel()
       arrival?.disconnect()
       cancelAnimationFrame(readingFrame)
+      layout?.disconnect()
       history.scrollRestoration = previousRestoration
       window.removeEventListener('scroll', scheduleMeasure)
       window.removeEventListener('wheel', wheel)
@@ -295,6 +341,6 @@ export function useChapterNavigation() {
       document.removeEventListener('click', anchor)
       desktop.removeEventListener('change', resize)
     }
-  }, [])
-  return active
+  }, [motion])
+  return { chapter: active, motion }
 }

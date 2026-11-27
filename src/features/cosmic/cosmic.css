@@ -1,14 +1,48 @@
-.cosmic-background { position: fixed; inset: 0; z-index: -1; overflow: clip; pointer-events: none; background: var(--bg); }
+.cosmic-background {
+  position: fixed;
+  inset: 0;
+  z-index: -1;
+  isolation: isolate;
+  overflow: clip;
+  pointer-events: none;
+  background: radial-gradient(ellipse at 54% 46%, #101327, var(--bg) 75%);
+}
 .cosmic-atmosphere { position: absolute; inset: 0; opacity: 0; transition: opacity 540ms var(--ease-out); background: var(--atmosphere); }
-.cosmic-atmosphere[data-active=true] { opacity: 1; }
+.cosmic-atmosphere[data-active=true] { opacity: .67; }
 .cosmic-atmosphere[data-atmosphere=home] { --atmosphere: radial-gradient(ellipse at 73% 48%, #292552 0%, #16182f 24%, transparent 57%), radial-gradient(ellipse at 4% 95%, #101f38, transparent 50%); }
 .cosmic-atmosphere[data-atmosphere=about] { --atmosphere: radial-gradient(ellipse at 50% 51%, #242754, #12172f 36%, transparent 72%); }
 .cosmic-atmosphere[data-atmosphere=skills] { --atmosphere: radial-gradient(ellipse at 60% 65%, #152e4e, #0e192f 39%, transparent 77%); }
 .cosmic-atmosphere[data-atmosphere=projects] { --atmosphere: radial-gradient(ellipse at 67% 48%, #2a204b, #14142b 42%, transparent 74%); }
 .cosmic-atmosphere[data-atmosphere=contact] { --atmosphere: radial-gradient(ellipse at 50% 47%, #211f47, #10152b 37%, transparent 66%); }
-.cosmic-stars { position: absolute; width: 100%; height: 100%; fill: #a8bafd; opacity: .76; }
-.cosmic-constellations path { fill: none; stroke: #8597d7; stroke-width: .7; stroke-opacity: .3; vector-effect: non-scaling-stroke; }
-.cosmic-constellations circle { fill: #b8c7ff; fill-opacity: .56; }
+
+.cosmic-cloud { position: absolute; inset: 0; opacity: 0; transform-origin: 0 0; }
+.cosmic-cloud i { position: absolute; inset: 0; display: block; background: var(--cloud); }
+.cosmic-cloud[data-cloud=galaxy] {
+  --cloud: radial-gradient(ellipse 48% 39% at 48% 52%, #273f7248, transparent 96%);
+}
+.cosmic-cloud[data-cloud=far] {
+  --cloud: radial-gradient(ellipse 44% 36% at 50% 51%, #594d844e, #34326a23 48%, transparent 96%);
+}
+.cosmic-cloud[data-cloud=middle] {
+  --cloud: radial-gradient(ellipse 43% 29% at 50% 50%, #31679057, #273c7334 44%, transparent 96%),
+    radial-gradient(ellipse 39% 18% at 43% 60%, #4357a149, transparent 96%);
+}
+.cosmic-cloud[data-cloud=wisp-out] {
+  --cloud: radial-gradient(ellipse 46% 18% at 50% 49%, #725ba94f, #55549d28 49%, transparent 96%);
+}
+.cosmic-cloud[data-cloud=wisp-in] {
+  --cloud: radial-gradient(ellipse 41% 19% at 50% 51%, #5f62a861, #44386a27 55%, transparent 96%);
+}
+.cosmic-cloud:is([data-cloud=far], [data-cloud=middle]) i { animation: cloud-breathe 34s ease-in-out infinite alternate; }
+.cosmic-cloud[data-cloud=middle] i { animation-delay: -12s; }
+@keyframes cloud-breathe { from { opacity: .9; translate: -1% .5%; } to { opacity: 1; translate: 1% -.5%; } }
+
+.cosmic-stars, .cosmic-constellations { position: absolute; inset: 0; display: block; width: 100%; height: 100%; }
+.cosmic-landmark { opacity: 0; }
+.cosmic-landmark path { fill: none; stroke: #8da0dc; stroke-width: .78; stroke-opacity: .43; vector-effect: non-scaling-stroke; }
+.cosmic-landmark circle { fill: #b8c7ff; fill-opacity: .64; }
+.cosmic-landmark circle[data-primary] { fill: #dde7ff; fill-opacity: .93; }
+
 .cosmic-meteors { position: absolute; inset: 0; }
 .cosmic-meteors i { --meteor-x: 84%; --meteor-y: 11%; position: absolute; left: var(--meteor-x); top: var(--meteor-y); width: 105px; height: 1px; opacity: 0; background: linear-gradient(90deg, #d3e0ff, #8198ff40 38%, transparent); animation: meteor 32s linear 5s infinite; }
 .cosmic-meteors i:nth-child(2) { --meteor-x: 93%; --meteor-y: 19%; animation-delay: 5.28s; }
@@ -16,13 +50,13 @@
 .cosmic-background[data-paused=true] i { animation-play-state: paused; }
 @keyframes meteor {
   0%, 1% { opacity: 0; transform: translate3d(0,0,0) rotate(-28deg); }
-  2% { opacity: .75; }
+  2% { opacity: .62; }
   4%, 100% { opacity: 0; transform: translate3d(-330px,175px,0) rotate(-28deg); }
 }
 @media (max-width: 767px), (pointer: coarse) {
-  .cosmic-constellations { opacity: .54; }
-  .cosmic-meteors i:nth-child(n+2) { display: none; }
+  .cosmic-cloud:is([data-cloud=wisp-in], [data-cloud=wisp-out]), .cosmic-meteors i:nth-child(n+2) { display: none; }
 }
 @media (prefers-reduced-motion: reduce) {
   .cosmic-meteors { display: none; }
+  .cosmic-cloud i { animation: none; }
 }

@@ -12,12 +12,12 @@ import Contact from '@/sections/Contact'
 const stations = { home: Hero, about: About, skills: Skills, projects: Projects, contact: Contact }
 
 export default function App() {
-  const chapter = useChapterNavigation()
+  const { chapter, motion } = useChapterNavigation()
 
   return (
     <div className="portfolio" data-chapter={chapter}>
       <a className="skip-link" href="#main">Skip to content</a>
-      <CosmicBackground chapter={chapter} />
+      <CosmicBackground chapter={chapter} motion={motion} />
       <Navbar active={chapter} />
       <CometCursor />
       <main id="main" tabIndex={-1}>
