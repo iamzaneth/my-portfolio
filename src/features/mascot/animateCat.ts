@@ -27,6 +27,10 @@ export function animateCat(stage: HTMLElement, show: (frame: number) => void) {
   let action: Action = 'idle'
   let step = 0
   let frameUntil = 0
+  let frameStarted = 0
+  let previousFrame = 0
+  let currentFrame = 0
+  const sample = { from: 0, to: 0, progress: 1 }
   let queued: Interaction | undefined
   let previousAction: Action | undefined
   let lastInteraction = now
@@ -36,6 +40,9 @@ export function animateCat(stage: HTMLElement, show: (frame: number) => void) {
 
   function draw() {
     const [frame, duration] = catSprites[action][step]
+    previousFrame = currentFrame
+    currentFrame = frame
+    frameStarted = now
     show(frame)
     frameUntil = now + duration
   }
@@ -101,6 +108,12 @@ export function animateCat(stage: HTMLElement, show: (frame: number) => void) {
 
   return {
     interact,
+    get action() { return action },
+    sample() {
+      sample.from = previousFrame; sample.to = currentFrame
+      sample.progress = Math.min(1, Math.max(0, (now - frameStarted) / Math.min(180, frameUntil - frameStarted)))
+      return sample
+    },
     setActive(value: boolean) { active = value },
     tick(time: number) {
       now = time

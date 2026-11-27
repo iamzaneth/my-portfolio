@@ -4,6 +4,8 @@ import { animateCat } from './animateCat'
 import { catAtlas, catPoses } from './catSprites'
 import { createCatRenderer } from './catRenderer'
 import { createCatDrift, projectedCatPosition } from './createCatDrift'
+import { createCatLocomotion, createCatPoseMixer } from './catLocomotion'
+import { quaternion, radians } from './spatialMath'
 import './mascot.css'
 
 export function AstronautCat() {
@@ -18,12 +20,14 @@ export function AstronautCat() {
     const reduced = matchMedia('(prefers-reduced-motion: reduce)')
     const compact = matchMedia('(max-width: 767px), (pointer: coarse)')
     const drift = createCatDrift()
+    const locomotion = createCatLocomotion(), mixer = createCatPoseMixer()
     let frame = 0, last = 0, time = 0, spriteFrame = 0, active = false, stopped = false
     let restore: ReturnType<typeof setTimeout> | undefined
     let width = 0, height = 0
     let renderer: ReturnType<typeof createCatRenderer> = null
     const staticOrientation = { ...drift.state.orientation }
     const actions = animateCat(button, next => { spriteFrame = next })
+    let articulated = locomotion.advance(0)
     function showFallback() {
       renderer?.dispose(); renderer = null
       surface.hidden = true; backup.hidden = false
@@ -38,9 +42,9 @@ export function AstronautCat() {
     renderer = createCatRenderer(surface, showFallback)
     if (!renderer) showFallback()
     function paint() {
-      const pose = catPoses[spriteFrame]
       const spatial = drift.presentation()
-      renderer?.render(pose, reduced.matches ? staticOrientation : spatial.orientation, reduced.matches ? 0 : Math.sin(time * .00043) * .8, reduced.matches ? 0 : spatial.position.z)
+      renderer?.render(reduced.matches ? catPoses[spriteFrame] : articulated,
+        reduced.matches ? staticOrientation : spatial.orientation, reduced.matches ? 0 : spatial.position.z)
       if (!renderer) {
         const column = spriteFrame % catAtlas.columns, row = Math.floor(spriteFrame / catAtlas.columns)
         backup.style.backgroundPosition = `${column / (catAtlas.columns - 1) * 100}% ${row / (catAtlas.rows - 1) * 100}%`
@@ -61,8 +65,12 @@ export function AstronautCat() {
       const elapsed = dt > .12 ? 0 : dt
       time += elapsed * 1000
       actions.tick(time)
-      const pose = catPoses[spriteFrame]
-      drift.advance(elapsed, 'jet' in pose ? (pose.jet ?? 0) * .5 : 0)
+      const sample = actions.sample()
+      const base = locomotion.advance(elapsed, !['idle', 'blink', 'doubleBlink'].includes(actions.action))
+      articulated = mixer.mix(base, catPoses[sample.from], catPoses[sample.to], sample.progress, actions.action, elapsed)
+      drift.advance(elapsed, articulated.jet * .5, articulated.jet > 0
+        ? quaternion(radians(articulated.body[0]), radians(articulated.body[1]), radians(articulated.body[2])) : undefined)
+      button.dataset.locomotion = locomotion.phase
       paint()
       frame = requestAnimationFrame(tick)
     }
@@ -111,7 +119,7 @@ export function AstronautCat() {
       onPointerEnter={event => { if (event.pointerType === 'mouse') controller.current?.interact('curious') }}
       onClick={() => controller.current?.interact('wave')}>
       <span className="astronaut-reveal" aria-hidden="true" data-enter>
-        <canvas ref={canvas} className="astronaut-volume" width={112} height={112} />
+        <canvas ref={canvas} className="astronaut-volume" width={128} height={128} />
         <span ref={fallback} className="astronaut-sprite" hidden />
       </span>
     </button>

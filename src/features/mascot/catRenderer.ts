@@ -1,4 +1,4 @@
-import { createCatModel, createCatRig, vertexStride, type CatPose } from '../../../assets/source/mascot/character.ts'
+import { boneCount, createCatModel, createCatRig, vertexStride, type CatPose } from '../../../assets/source/mascot/character.ts'
 import { catPalette } from './catSprites'
 import { matrix, type Quaternion } from './spatialMath'
 
@@ -12,7 +12,7 @@ attribute vec3 aBase;
 attribute vec3 aLight;
 attribute float aBone;
 attribute float aEmission;
-uniform mat4 uBones[20];
+uniform mat4 uBones[${boneCount}];
 uniform mat4 uRoot;
 uniform mat4 uProjection;
 varying vec3 vNormal;
@@ -105,13 +105,13 @@ export function createCatRenderer(canvas: HTMLCanvasElement, onLost: () => void)
     gl.viewport(0, 0, canvas.width, canvas.height)
     canvas.addEventListener('webglcontextlost', lost)
     return {
-      render(pose: CatPose, orientation: Quaternion, secondary = 0, depth = 0) {
+      render(pose: CatPose, orientation: Quaternion, depth = 0) {
         if (gl.isContextLost()) return
         gl.bindFramebuffer(gl.FRAMEBUFFER, target); gl.enable(gl.DEPTH_TEST); gl.disable(gl.BLEND)
         gl.clearColor(0, 0, 0, 0); gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT)
         gl.useProgram(modelProgram); gl.bindBuffer(gl.ARRAY_BUFFER, meshBuffer)
         locations.forEach(({ location, count, offset }) => { gl.enableVertexAttribArray(location); gl.vertexAttribPointer(location, count, gl.FLOAT, false, vertexStride * 4, offset * 4) })
-        gl.uniformMatrix4fv(bonesLocation, false, rig.update(pose, secondary))
+        gl.uniformMatrix4fv(bonesLocation, false, rig.update(pose))
         // The button follows the projected center and scales its hit region. Cancel
         // that CSS magnification here while changing real camera distance, so
         // internal foreshortening also responds to depth rather than scaling a view.

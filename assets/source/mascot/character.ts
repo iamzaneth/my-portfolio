@@ -1,17 +1,19 @@
 import { matrix, multiplyMatrix, quaternion, radians } from '../../../src/features/mascot/spatialMath.ts'
 
 export type ArmPose = { swing: number; bend: number; wrist: number; turn: number; reach: number }
+export type LegPose = { lift: number; bend: number; splay: number; turn: number; ankle: number }
 export type CatPose = { breath?: number; lid?: string; gaze?: readonly number[]; left?: ArmPose; right?: ArmPose;
-  legs?: readonly number[]; soles?: readonly number[]; tail?: number; smile?: boolean; jet?: number }
+  legs?: readonly number[]; soles?: readonly number[]; smile?: boolean; jet?: number; eyeOpen?: number;
+  body?: readonly number[]; head?: readonly number[]; leftLeg?: LegPose; rightLeg?: LegPose }
 
 // All measurements are model units, shared by the offline renderer and GPU rig.
 // +Y is up; +Z is the face. Exactly two fixed-length arm/leg chains.
 export const proportions = {
-  helmet: [22.95, 15.5, 14], head: [14.31, 10.3, 7.8], torso: [17.664, 14, 9.5],
-  shoulder: [15.616, -3.8, 0], hip: [8.1, -19, -.5],
-  upperArm: 8, forearm: 6.5, paw: 5.2, thigh: 7.5, shin: 6.5, boot: [4.7, 4.7, 6],
+  helmet: [20.9, 16.1, 14.6], head: [14.1, 10.8, 8.1], torso: [17.2, 13.1, 10.3],
+  shoulder: [15.1, -3.8, 0], hip: [7.9, -18.5, -.5],
+  upperArm: 7.5, forearm: 6, paw: 5.2, thigh: 6.8, shin: 5.9, boot: [4.7, 4.4, 5.7],
 } as const
-export const boneCount = 20
+export const boneCount = 19
 export const vertexStride = 17
 
 export function createCatModel(p: Record<string, string>) {
@@ -33,7 +35,7 @@ export function createCatModel(p: Record<string, string>) {
   const glint = material('#a8c7f2', '#e6efff', '#fcf8ff', 1)
   type Point = readonly number[]
   function vertex(point: Point, normal: Point, bone: number, color: number[]) {
-    const width = bone === 1 || bone === 15 || bone === 16 ? 1.35 : bone === 0 || bone === 19 || bone === 17 || bone === 18 ? 1.28 : 1
+    const width = bone === 1 || bone === 14 || bone === 15 ? 1.35 : bone === 0 || bone === 18 || bone === 16 || bone === 17 ? 1.28 : 1
     const length = Math.hypot(normal[0] / width, normal[1], normal[2]) || 1
     vertices.push(point[0] * width, point[1], point[2], normal[0] / width / length, normal[1] / length, normal[2] / length,
       ...color.slice(0, 9), bone, color[9])
@@ -97,10 +99,13 @@ export function createCatModel(p: Record<string, string>) {
   // Broad body, short collar and a hollow helmet. The face occupies the opening;
   // the rear shell and pack are real surfaces, hidden correctly by the depth test.
   ellipsoid([0, -10, 0], [proportions.torso[0] / 1.28, proportions.torso[1], proportions.torso[2]], 0, suit)
-  ellipsoid([0, -13, 5.2], [10.7, 8.1, 5.6], 0, muzzle)
-  ellipsoid([0, -20.5, 0], [10.8, 2.3, 8.6], 0, steel)
+  ellipsoid([0, -12.5, 5.7], [10.6, 7.6, 5.6], 0, muzzle)
+  ellipsoid([0, -20, 0], [10.8, 2.3, 8.6], 0, steel)
   ellipsoid([0, -.8, 0], [10.8, 2.4, 9], 0, steel)
   ellipsoid([0, .4, .2], [11, 1, 9.1], 0, lilac)
+  // Overlapping pressure seal keeps the turning helmet visibly connected to
+  // the collar, including pitched sleep and three-quarter reach poses.
+  ellipsoid([0, 1.2, 0], [7.4, 3.5, 7.4], 0, steel, 16, 8)
   box([-4.3, -6, 9.2], [4.8, 2.9, .9], 0, steel)
   box([-6.1, -5.7, 10.2], [1.5, 1.6, .35], 0, blue, .2)
   box([-2.8, -5.7, 10.2], [.5, 1.5, .35], 0, lilac, .1)
@@ -111,28 +116,23 @@ export function createCatModel(p: Record<string, string>) {
   for (let i = 0; i < 4; i++) box([5.9 - i * .65, -5.2 - i * .65, 10.2], [.4, .4, .2], 0, glint, .15)
   box([0, -17.8, 10.5], [2.4, 1.1, .6], 0, steel)
   box([0, -17.6, 11.2], [.8, .5, .15], 0, blue, .1)
-  box([0, -9, -11.2], [10.3, 11.3, 4.9], 19, steel, 2)
-  box([0, -8.8, -15.8], [7.4, 8.5, .6], 19, suit, 1)
-  box([0, -7.5, -16.5], [4.6, .7, .25], 19, blue, .25)
-  box([0, -10.5, -16.5], [4.6, .5, .25], 19, lilac, .25)
+  box([0, -9, -11.2], [9.6, 10.7, 4.9], 18, steel, 2)
+  box([0, -8.8, -15.8], [7.4, 8.5, .6], 18, suit, 1)
+  box([0, -7.5, -16.5], [4.6, .7, .25], 18, blue, .25)
+  box([0, -10.5, -16.5], [4.6, .5, .25], 18, lilac, .25)
   for (const side of [-1, 1]) {
-    ellipsoid([side * 8.5, -12, -12], [3.3, 10, 3.8], 19, suit, 12, 8)
-    ellipsoid([side * 8.5, -21.5, -12], [3.2, 2.3, 3.4], 19, steel, 12, 6)
-    const exhaust = side < 0 ? 17 : 18
+    ellipsoid([side * 8.5, -12, -12], [3.3, 9.4, 3.8], 18, suit, 12, 8)
+    ellipsoid([side * 8.5, -21, -12], [3.2, 2.3, 3.4], 18, steel, 12, 6)
+    const exhaust = side < 0 ? 16 : 17
     ellipsoid([side * 8.5, -26.7, -12], [1.9, 6, 2], exhaust, lilac, 10, 6)
     ellipsoid([side * 8.5, -24.8, -12], [.9, 3.7, 1], exhaust, glint, 10, 6)
   }
-  // A compact bent tail, connected behind the right hip, outside the pack.
-  ellipsoid([11.6, -18, -5.5], [4, 3, 4.5], 14, fur, 12, 8)
-  ellipsoid([16.1, -19.8, -5.4], [4.6, 3.1, 3.2], 14, fur, 12, 8)
-  ellipsoid([19.2, -17.2, -5.5], [3.1, 4.5, 3], 14, fur, 12, 8)
-  ellipsoid([18.7, -13.6, -5.5], [2.8, 2.8, 3], 14, fur, 12, 8)
-  ellipsoid([0, 15, 0], [16.6, 15, 13.4], 1, visor, 28, 18, (_x, _y, z) => z < .22)
+  ellipsoid([0, 15, 0], [15, 15.6, 14], 1, visor, 28, 18, (_x, _y, z) => z < .22)
   ellipsoid([0, 15, 0], [proportions.helmet[0] / 1.35, proportions.helmet[1], proportions.helmet[2]], 1, (x, _y, z) => z < -.65 && Math.abs(x) < .12 ? lilac : shell, 28, 18, (_x, _y, z) => z < .26)
   // Ring around the open forward hemisphere.
   for (let i = 0; i < 64; i++) {
     const a = i / 64 * Math.PI * 2
-    ellipsoid([Math.cos(a) * 16.2, 15 + Math.sin(a) * 14.7, 4.3], [1.05, 1.05, 1.4], 1, i < 32 ? shell : steel, 6, 4)
+    ellipsoid([Math.cos(a) * 14.8, 15 + Math.sin(a) * 15.3, 4.3], [1.05, 1.05, 1.4], 1, i < 32 ? shell : steel, 6, 4)
   }
   ellipsoid([0, 14.3, 3.1], [proportions.head[0] / 1.35, proportions.head[1], proportions.head[2]], 1, fur, 24, 16)
   ear(-1); ear(1)
@@ -141,11 +141,11 @@ export function createCatModel(p: Record<string, string>) {
   ellipsoid([0, 11.3, 11.3], [1.7, 1, .65], 1, pink, 10, 6)
   box([0, 9.9, 11.5], [.35, .65, .2], 1, ink, .15)
   for (const side of [-1, 1]) {
-    ellipsoid([side * 4.5, 0, 0], [2.4, 2.7, .8], 15, gold, 12, 8)
-    ellipsoid([side * 4.5, 0, .75], [.65, 2.1, .35], 16, ink, 8, 6)
-    ellipsoid([side * 4.5 - .7, 1, .9], [.6, .6, .25], 16, glint, 8, 6)
-    box([side * 16.4, 13, .5], [1.4, 3.5, 3.4], 1, steel)
-    box([side * 17.8, 14, 1.4], [.35, 1.5, 1], 1, side < 0 ? blue : lilac, .2)
+    ellipsoid([side * 4.5, 0, 0], [2.4, 2.7, .8], 14, gold, 12, 8)
+    ellipsoid([side * 4.5, 0, .75], [.65, 2.1, .35], 15, ink, 8, 6)
+    ellipsoid([side * 4.5 - .7, 1, .9], [.6, .6, .25], 15, glint, 8, 6)
+    box([side * 15, 13, .5], [1.4, 3.5, 3.4], 1, steel)
+    box([side * 16.4, 14, 1.4], [.35, 1.5, 1], 1, side < 0 ? blue : lilac, .2)
   }
   // Small glass reflections sit on the actual helmet volume.
   ellipsoid([-10.6, 23.4, 8], [1, 3.1, .65], 1, glint, 10, 8)
@@ -153,22 +153,24 @@ export function createCatModel(p: Record<string, string>) {
   ellipsoid([10, 25.1, 7], [2.2, .65, .5], 1, lilac, 10, 6)
   for (let side = 0; side < 2; side++) {
     const upper = 2 + side * 3, fore = upper + 1, paw = upper + 2
-    ellipsoid([0, -3.8, 0], [4.4, 6.3, 4.4], upper, suit, 16, 10)
+    ellipsoid([0, -3.5, 0], [4.4, 5.7, 4.4], upper, suit, 16, 10)
     ellipsoid([0, 0, 0], [3.9, 3.9, 3.9], fore, steel, 12, 8)
-    ellipsoid([0, -3.1, 0], [3.8, 4.9, 3.8], fore, suit, 16, 10)
+    ellipsoid([0, -2.8, 0], [3.8, 4.4, 3.8], fore, suit, 16, 10)
     ellipsoid([0, -.2, 0], [4, 1.2, 4], paw, lilac, 12, 6)
     ellipsoid([0, -2.7, 0], [4.2, 3.2, 3.1], paw, suit, 16, 10)
-    ellipsoid([0, -2.5, 2.8], [1.6, 1.3, .5], paw, pad, 10, 6)
-    for (const x of [-1.8, 0, 1.8]) ellipsoid([x, -4.1, 2.5], [.6, .65, .4], paw, pad, 8, 6)
+    // Raised palm-side inserts. The wrist and depth buffer determine visibility;
+    // no markings exist on the glove back. Pads occupy real surface area.
+    ellipsoid([0, -2.3, 2.8], [1.9, 1.45, .6], paw, pad, 12, 8)
+    for (const x of [-2.1, 0, 2.1]) ellipsoid([x, -4.2, 2.55], [.8, .8, .5], paw, pad, 8, 6)
     const thigh = 8 + side * 3, shin = thigh + 1, boot = thigh + 2
-    ellipsoid([0, -3.5, 0], [4.5, 5.6, 4.5], thigh, suit, 16, 10)
+    ellipsoid([0, -3.1, 0], [4.6, 5.1, 4.5], thigh, suit, 16, 10)
     ellipsoid([0, -.2, 0], [4.2, 3, 4.2], shin, steel, 12, 8)
-    ellipsoid([0, -3.1, 0], [4.2, 4.6, 4.1], shin, suit, 16, 10)
+    ellipsoid([0, -2.7, 0], [4.2, 4.2, 4.1], shin, suit, 16, 10)
     box([0, -2.7, 1.3], proportions.boot, boot, suit, 1.7)
-    box([0, -6.8, 1.4], [4.7, 1, 6.1], boot, steel, .7)
-    box([0, -2.5, 7.3], [3.3, .7, .25], boot, blue, .3)
-    ellipsoid([0, -7.9, 1.7], [1.8, .25, 2], boot, pad, 10, 6)
-    for (const x of [-2.5, 0, 2.5]) ellipsoid([x, -7.9, 4.7], [.7, .25, .7], boot, pad, 8, 6)
+    box([0, -6.5, 1.4], [4.7, 1, 5.8], boot, steel, .7)
+    box([0, -2.5, 7], [3.3, .7, .25], boot, blue, .3)
+    ellipsoid([0, -7.6, 1.7], [1.8, .25, 2], boot, pad, 10, 6)
+    for (const x of [-2.5, 0, 2.5]) ellipsoid([x, -7.6, 4.7], [.7, .25, .7], boot, pad, 8, 6)
   }
   return new Float32Array(vertices)
 }
@@ -186,34 +188,39 @@ export function createCatRig() {
   const neutral = { swing: 25, bend: 15, wrist: -15, turn: 172, reach: 0 }
   return {
     buffer, bones,
-    update(pose: CatPose, secondary = 0) {
+    update(pose: CatPose) {
       const breath = (pose.breath ?? 0) * .007
-      place(0, null, 0, 0, 0, 0, 0, 0, 1, 1 + breath, 1 + breath)
-      place(1, null)
-      place(19, null)
+      // The torso carries every joint, and the head pivots at the collar.
+      // Breathing never stretches bone lengths.
+      place(0, null, 0, 0, 0, radians(pose.body?.[0] ?? 0), radians(pose.body?.[1] ?? 0), radians(pose.body?.[2] ?? 0))
+      place(1, 0, 0, .4, 0, radians(pose.head?.[0] ?? 0), radians(pose.head?.[1] ?? 0), radians(pose.head?.[2] ?? 0))
+      // Geometry is authored in canonical model coordinates, so move the pivot
+      // back after rotating around the collar.
+      for (let row = 0; row < 3; row++) bones[1][12 + row] -= bones[1][4 + row] * .4
+      place(18, 0)
       for (let side = 0; side < 2; side++) {
         const sign = side === 0 ? -1 : 1
         const arm = (side === 0 ? pose.left : pose.right) ?? neutral
         const upper = 2 + side * 3, fore = upper + 1, paw = upper + 2
-        const sway = secondary * sign
-        place(upper, null, sign * proportions.shoulder[0], proportions.shoulder[1], 0,
-          radians(-arm.reach * .44 - 4), 0, radians(sign * (arm.swing + sway)))
+        place(upper, 0, sign * proportions.shoulder[0], proportions.shoulder[1], 0,
+          radians(-arm.reach * .44 - 4), 0, radians(sign * arm.swing))
         place(fore, upper, 0, -proportions.upperArm, 0, radians(-arm.reach * .56), 0, radians(sign * arm.bend))
         // The glove's roll reveals a genuine palm/back, with the asymmetry intact.
         place(paw, fore, 0, -proportions.forearm, 0, 0, radians(sign * arm.turn), radians(sign * arm.wrist))
         const thigh = 8 + side * 3, shin = thigh + 1, boot = thigh + 2
         const tuck = Math.abs(pose.legs?.[side] ?? 3)
-        place(thigh, null, sign * proportions.hip[0], proportions.hip[1], proportions.hip[2],
-          radians(-25 - tuck * .65 - secondary), 0, radians(sign * (7 + tuck * .4)))
-        place(shin, thigh, 0, -proportions.thigh, 0, radians(48 + tuck * .65), 0, 0)
-        place(boot, shin, 0, -proportions.shin, 0, radians(-7 - (pose.soles?.[side] ?? 0) * 19), 0, radians(sign * 3))
+        const leg = side === 0 ? pose.leftLeg : pose.rightLeg
+        place(thigh, 0, sign * proportions.hip[0], proportions.hip[1], proportions.hip[2],
+          radians(leg?.lift ?? -25 - tuck * .65), radians(sign * (leg?.turn ?? 0)), radians(sign * (leg?.splay ?? 7 + tuck * .4)))
+        place(shin, thigh, 0, -proportions.thigh, 0, radians(leg?.bend ?? 48 + tuck * .65), 0, 0)
+        place(boot, shin, 0, -proportions.shin, 0, radians(leg?.ankle ?? -7 - (pose.soles?.[side] ?? 0) * 19), 0, radians(sign * 3))
       }
-      place(14, null, 3.416, 0, 0, 0, radians((pose.tail ?? 0) * 2 + secondary), 0)
-      const lid = pose.lid === 'closed' || pose.lid === 'happy' ? .12 : pose.lid === 'half' ? .5 : 1
-      place(15, 1, 0, 15.7, 10.6, 0, 0, 0, 1, lid, 1)
-      place(16, 1, (pose.gaze?.[0] ?? 0) * .6, 15.7 + (pose.gaze?.[1] ?? 0) * -.4 * lid, 10.6, 0, 0, 0, 1, lid, 1)
+      const lid = pose.eyeOpen ?? (pose.lid === 'closed' || pose.lid === 'happy' ? .12 : pose.lid === 'half' ? .5 : 1)
+      place(14, 1, 0, 15.7 + breath * 4, 10.6, 0, 0, 0, 1, lid, 1)
+      place(15, 1, (pose.gaze?.[0] ?? 0) * .6, 15.7 + breath * 4 + (pose.gaze?.[1] ?? 0) * -.4 * lid, 10.6, 0, 0, 0, 1, lid, 1)
       // Hidden exhaust has no fragments; firing uses the same pose value as thrust.
-      for (const index of [17, 18]) place(index, null, 0, 0, 0, 0, 0, 0, pose.jet ? 1 : 0, pose.jet ? .7 + pose.jet * .15 : 0, pose.jet ? 1 : 0)
+      const flame = Math.min(1, (pose.jet ?? 0) * 2)
+      for (let index = 16; index <= 17; index++) place(index, 0, 0, 0, 0, 0, 0, 0, flame, flame ? .55 + (pose.jet ?? 0) * .15 : 0, flame)
       return buffer
     },
   }

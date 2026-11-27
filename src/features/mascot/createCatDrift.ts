@@ -21,11 +21,13 @@ export function projectedCatPosition(position: Vector3, width: number, height: n
 
 // Force is in body coordinates: exhaust points -Y, so thrust points +Y.
 // Pack mounting is behind and slightly offset from the center of mass.
-export function applyLocalThrust(state: SpatialState, strength: number, seconds: number) {
+export function applyLocalThrust(state: SpatialState, strength: number, seconds: number, bodyOrientation?: Quaternion) {
   const local = { x: 0, y: .014 * strength, z: .006 * strength }
+  if (bodyOrientation) rotateVector(bodyOrientation, local, local)
   const force = rotateVector(state.orientation, local, { x: 0, y: 0, z: 0 })
   state.velocity.x += force.x * seconds; state.velocity.y -= force.y * seconds; state.velocity.z += force.z * seconds
   const offset = { x: -.012, y: -.025, z: -.06 }
+  if (bodyOrientation) rotateVector(bodyOrientation, offset, offset)
   state.angularVelocity.x += (offset.y * local.z - offset.z * local.y) * seconds * 5
   state.angularVelocity.y += (offset.z * local.x - offset.x * local.z) * seconds * 5
   state.angularVelocity.z += (offset.x * local.y - offset.y * local.x) * seconds * 5
@@ -57,7 +59,7 @@ export function createCatDrift(seed = 0x7a9e14) {
       slerp(previous.orientation, state.orientation, alpha, presentation.orientation)
       return presentation
     },
-    advance(seconds: number, thrust = 0) {
+    advance(seconds: number, thrust = 0, bodyOrientation?: Quaternion) {
       // A suspended clock is never caught up. The owner also resets its RAF epoch.
       if (!Number.isFinite(seconds) || seconds <= 0 || seconds > .12) return state
       remainder += seconds
@@ -68,11 +70,12 @@ export function createCatDrift(seed = 0x7a9e14) {
         if (elapsed >= impulseAt) {
           impulseAt = elapsed + 12 + random() * 15
           for (const axis of axes) {
-            state.velocity[axis] += (random() - .5) * .0028
+            // Limb balance can adjust attitude. Changes of linear momentum in
+            // free space are reserved for the visible, body-local pack thrust.
             state.angularVelocity[axis] += (random() - .5) * .013
           }
         }
-        if (thrust > 0) applyLocalThrust(state, thrust, stepSize)
+        if (thrust > 0) applyLocalThrust(state, thrust, stepSize, bodyOrientation)
         const angles = orientationAngles(state.orientation)
         for (const axis of axes) {
           state.velocity[axis] += edgeForce(state.position[axis], spatialBounds[axis], .008) * stepSize

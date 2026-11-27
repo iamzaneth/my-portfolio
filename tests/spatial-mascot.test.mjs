@@ -5,6 +5,7 @@ import { quaternion, rotateVector, slerp } from '../src/features/mascot/spatialM
 import { createCatModel, createCatRig, proportions, vertexStride } from '../assets/source/mascot/character.ts'
 import { catPoses, catPalette, catSprites } from '../src/features/mascot/catSprites.ts'
 import { poses, clips } from '../assets/source/mascot/poses.mjs'
+import { locomotionPoses } from '../src/features/mascot/catLocomotion.ts'
 
 const close = (a, b, tolerance = 1e-8) => assert.ok(Math.abs(a - b) < tolerance, `${a} differs from ${b}`)
 const axes = ['x', 'y', 'z']
@@ -91,7 +92,7 @@ test('all poses preserve fixed limb lengths, joint attachment and finite mesh da
   assert.equal(model.length % (vertexStride * 3), 0)
   assert.ok(model.every(Number.isFinite))
   const distance = (a, b) => Math.hypot(a[12] - b[12], a[13] - b[13], a[14] - b[14])
-  for (const pose of catPoses) {
+  for (const pose of [...catPoses, ...Object.values(locomotionPoses)]) {
     rig.update(pose)
     assert.ok(rig.buffer.every(Number.isFinite))
     for (let side = 0; side < 2; side++) {
@@ -101,8 +102,8 @@ test('all poses preserve fixed limb lengths, joint attachment and finite mesh da
       close(distance(rig.bones[leg], rig.bones[leg + 1]), proportions.thigh, 1e-5)
       close(distance(rig.bones[leg + 1], rig.bones[leg + 2]), proportions.shin, 1e-5)
       const shoulder = rig.bones[arm]
-      close(Math.abs(shoulder[12]), proportions.shoulder[0], 1e-5)
-      close(shoulder[13], proportions.shoulder[1], 1e-5)
+      const anchor = [(side ? 1 : -1) * proportions.shoulder[0], proportions.shoulder[1], 0]
+      for (let axis = 0; axis < 3; axis++) close(shoulder[12 + axis], rig.bones[0][12 + axis] + anchor.reduce((sum, value, i) => sum + value * rig.bones[0][i * 4 + axis], 0), 1e-5)
     }
   }
 })

@@ -3,8 +3,8 @@
   position: absolute;
   left: 50%;
   top: 49%;
-  width: min(67%, 336px);
-  width: round(down, min(67%, 336px), 2px);
+  width: min(82%, 410px);
+  width: round(down, min(82%, 410px), 2px);
   aspect-ratio: 1;
   border-radius: 30%;
   translate: -50% -50%;

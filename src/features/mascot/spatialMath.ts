@@ -21,10 +21,11 @@ export function multiplyQuaternion(a: Quaternion, b: Quaternion, out: Quaternion
 }
 
 export function rotateVector(q: Quaternion, v: Vector3, out: Vector3) {
-  const tx = 2 * (q.y * v.z - q.z * v.y), ty = 2 * (q.z * v.x - q.x * v.z), tz = 2 * (q.x * v.y - q.y * v.x)
-  out.x = v.x + q.w * tx + q.y * tz - q.z * ty
-  out.y = v.y + q.w * ty + q.z * tx - q.x * tz
-  out.z = v.z + q.w * tz + q.x * ty - q.y * tx
+  const { x, y, z } = v
+  const tx = 2 * (q.y * z - q.z * y), ty = 2 * (q.z * x - q.x * z), tz = 2 * (q.x * y - q.y * x)
+  out.x = x + q.w * tx + q.y * tz - q.z * ty
+  out.y = y + q.w * ty + q.z * tx - q.x * tz
+  out.z = z + q.w * tz + q.x * ty - q.y * tx
   return out
 }
 
