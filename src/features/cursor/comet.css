@@ -1,18 +1,34 @@
 .comet-cursor { position: fixed; inset: 0; overflow: clip; pointer-events: none; z-index: 40; }
-.comet-cursor i { position: absolute; inset: 0 auto auto 0; border-radius: 50%; opacity: 0; }
+.comet-cursor i { position: absolute; inset: 0 auto auto 0; opacity: 0; }
 .comet-segment {
   width: 1px;
   height: 1px;
+  border-radius: 1px;
   transform-origin: left center;
-  background-image: linear-gradient(to bottom, #ffffff00, #f0f5ff8c 50%, #ffffff00);
-  box-shadow: 0 0 .6px #8e9dff9c;
+  background: linear-gradient(to bottom, transparent, var(--trail-color) 32%, #f0f7ff 50%, var(--trail-color) 68%, transparent);
+  box-shadow: 0 0 1px #9cb8ffd4;
 }
 .comet-head {
-  width: 5px;
-  height: 5px;
-  margin: -2.5px;
-  background: #e5f0ff;
-  box-shadow: 0 0 4px #9ec3ff, 0 0 8px #818cf88c;
+  width: 6px;
+  height: 6px;
+  margin: -3px;
+  border-radius: 50%;
+  background: #f4fbff;
+  box-shadow: 0 0 5px #d6eaff, 0 0 11px #8cafffde, 0 0 18px #a78bfa75;
 }
-.comet-sparkle { width: 2px; height: 2px; margin: -1px; background: #c8b6ff; box-shadow: 0 0 4px #9c86f9; }
+.comet-sparkle {
+  width: var(--dust-size);
+  height: var(--dust-size);
+  margin: calc(var(--dust-size) * -.5);
+  border-radius: 50%;
+  background: var(--dust-color);
+  box-shadow: 0 0 4px var(--dust-color);
+}
+.comet-sparkle[data-star]::after {
+  content: '';
+  position: absolute;
+  inset: -90%;
+  background: var(--dust-color);
+  clip-path: polygon(50% 0%, 61% 39%, 100% 50%, 61% 61%, 50% 100%, 39% 61%, 0% 50%, 39% 39%);
+}
 @media (hover: none), (pointer: coarse) { .comet-cursor { display: none; } }

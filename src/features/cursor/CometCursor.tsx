@@ -1,10 +1,11 @@
 import { useEffect, useRef } from 'react'
 import './comet.css'
 
-const trailSize = 18
-const sparkleCount = 5
-const trailLife = 410
-const colors = ['#dbeaff', '#60a5fa', '#728afa', '#9388fc', '#a78bfa']
+const trailSize = 48
+const sparkleCount = 56
+const trailLife = 545
+const colors = ['#f4faff', '#a5d4ff', '#82a6ff', '#a499ff', '#b394ff']
+const dustColors = ['#edf7ff', '#add7ff', '#d9ccff', '#baa6ff']
 const pool = (count: number) => Array.from({ length: count }, (_, index) => index)
 
 export default function CometCursor() {
@@ -25,22 +26,24 @@ export default function CometCursor() {
     let speed = 0
     let sparkle = 0
     let lastSparkle = 0
+    let dustDistance = 0
     let modal = false
 
     function draw(now: number) {
       frame = 0
       const latest = points[(next - 1 + points.length) % points.length]
       const age = Math.max(0, now - latest.at)
-      const life = reduced.matches ? 240 : trailLife
-      const length = reduced.matches ? 20 : 26 + speed * 34
-      const width = reduced.matches ? 1.9 : 2.3 + speed * .63
+      const quiet = reduced.matches
+      const life = quiet ? 315 : trailLife
+      const length = quiet ? 37 + speed * 14 : 52 + speed * 68
+      const width = quiet ? 2.35 : 3 + speed * .9
       let distance = 0
       let used = 0
 
       if (count > 1 && age < life) {
-        const fade = (1 - age / life) ** 2
+        const fade = (1 - age / life) ** 1.7
         head.style.transform = `translate3d(${latest.x}px, ${latest.y}px, 0)`
-        head.style.opacity = String(fade * (reduced.matches ? .36 : .72 + speed * .1))
+        head.style.opacity = String(fade * (quiet ? .64 : Math.min(1, .84 + speed * .06)))
         for (let i = 1; i < count && distance < length && used < segments.length; i++) {
           const a = points[(next - i + points.length) % points.length]
           const b = points[(next - i - 1 + points.length) % points.length]
@@ -59,10 +62,10 @@ export default function CometCursor() {
             const element = segments[used++]
             const x = a.x + dx * offset / span
             const y = a.y + dy * offset / span
-            element.style.width = `${piece + .75}px`
-            element.style.backgroundColor = colors[Math.min(colors.length - 1, Math.floor((1 - taper) * colors.length))]
+            element.style.width = `${piece + 1}px`
+            element.style.setProperty('--trail-color', colors[Math.min(colors.length - 1, Math.floor((1 - taper) * colors.length))])
             element.style.transform = `translate3d(${x}px, ${y - .5}px, 0) rotate(${angle}rad) scaleY(${thickness})`
-            element.style.opacity = String((1 - segmentAge / life) ** 2 * (.14 + taper * .72))
+            element.style.opacity = String((1 - segmentAge / life) ** 1.7 * (.16 + taper * .84) * (quiet ? .72 : 1))
           }
           distance += drawn
         }
@@ -71,24 +74,34 @@ export default function CometCursor() {
         head.style.opacity = '0'
         count = 0
         speed = 0
+        dustDistance = 0
       }
       while (active > used) segments[--active].style.opacity = '0'
       active = used
     }
 
-    function emit(x: number, y: number, angle: number, now: number) {
+    function emit(x: number, y: number, directionX: number, directionY: number, quiet: boolean) {
       const index = sparkle++ % sparkleCount
       const element = sparkles[index]
-      const side = index % 2 ? 1 : -1
-      const dx = -Math.cos(angle) * 13 - Math.sin(angle) * 8 * side
-      const dy = -Math.sin(angle) * 13 + Math.cos(angle) * 8 * side
+      const wake = quiet ? 3 : 9
+      const drift = (Math.random() - .5) * (quiet ? 12 : 31) - directionX * wake
+      const drop = quiet ? 10 + Math.random() * 10 : 33 + Math.random() * 40
+      const strength = quiet ? .55 : .95
+      // The particle keeps some of the travel's direction before falling away.
+      function pose(offset: number, opacity: number, scale: number) {
+        const dy = drop * offset ** 1.55 - directionY * wake * offset
+        return { offset, opacity: opacity * strength, transform: `translate(${drift * offset}px, ${dy}px) scale(${scale})` }
+      }
       bursts[index]?.cancel()
       element.style.translate = `${x}px ${y}px`
+      element.style.setProperty('--dust-size', `${1.5 + Math.random() * (quiet ? .9 : 1.7)}px`)
+      element.style.setProperty('--dust-color', dustColors[index % dustColors.length])
       bursts[index] = element.animate(
-        [{ opacity: .62, transform: 'scale(1)' }, { opacity: 0, transform: `translate(${dx}px, ${dy}px) scale(.2)` }],
-        { duration: 335, easing: 'ease-out' },
+        quiet
+          ? [pose(0, .75, .8), pose(.22, 1, 1), pose(1, 0, .3)]
+          : [pose(0, .58, .82), pose(.17, 1, 1.15), pose(.37, .41, .69), pose(.57, .78, .94), pose(1, 0, .25)],
+        { duration: quiet ? 340 + Math.random() * 125 : 560 + Math.random() * 270 },
       )
-      lastSparkle = now
     }
 
     function move(event: PointerEvent) {
@@ -105,10 +118,21 @@ export default function CometCursor() {
           // Re-anchor after a pause or discontinuous pointer jump.
           count = 0
           speed = 0
+          dustDistance = 0
         } else {
           const velocity = Math.min(2.7, distance / Math.max(elapsed, 6))
           speed += (velocity - speed) * .36
-          if (!reduced.matches && speed > 1.15 && now - lastSparkle > 46) emit(last.x, last.y, Math.atan2(dy, dx), now)
+          const quiet = reduced.matches
+          dustDistance += distance
+          if (dustDistance >= (quiet ? 35 : 12) && now - lastSparkle >= (quiet ? 92 : 32)) {
+            const amount = !quiet && speed > .95 ? 2 : 1
+            for (let i = 0; i < amount; i++) {
+              const along = (i + .4) / amount
+              emit(last.x + dx * along, last.y + dy * along, dx / distance, dy / distance, quiet)
+            }
+            dustDistance = 0
+            lastSparkle = now
+          }
         }
       }
       const point = points[next]
@@ -125,6 +149,8 @@ export default function CometCursor() {
       frame = 0
       count = 0
       speed = 0
+      dustDistance = 0
+      lastSparkle = 0
       head.style.opacity = '0'
       while (active) segments[--active].style.opacity = '0'
       bursts.forEach(animation => animation?.cancel())
@@ -160,7 +186,7 @@ export default function CometCursor() {
   }, [])
   return <div ref={trail} className="comet-cursor" aria-hidden="true">
     {pool(trailSize).map(index => <i className="comet-segment" key={index} />)}
-    {pool(sparkleCount).map(index => <i className="comet-sparkle" key={index} />)}
+    {pool(sparkleCount).map(index => <i className="comet-sparkle" data-star={index % 4 === 0 ? '' : undefined} key={index} />)}
     <i className="comet-head" />
   </div>
 }
