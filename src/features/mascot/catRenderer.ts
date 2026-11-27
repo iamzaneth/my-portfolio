@@ -48,11 +48,11 @@ void main() {
       max(texture2D(uImage,vUV+vec2(0.,uPixel.y)).a,texture2D(uImage,vUV-vec2(0.,uPixel.y)).a));
     c = vec4(.0784,.1059,.1961,a);
   }
-  gl_FragColor = c;
+  gl_FragColor = vec4(c.rgb * c.a, c.a);
 }`
 
 export function createCatRenderer(canvas: HTMLCanvasElement, onLost: () => void) {
-  const gl = canvas.getContext('webgl', { alpha: true, antialias: false, depth: true, premultipliedAlpha: false, powerPreference: 'low-power' })
+  const gl = canvas.getContext('webgl', { alpha: true, antialias: false, depth: true, premultipliedAlpha: true, powerPreference: 'low-power' })
   if (!gl) return null
   const buffers: WebGLBuffer[] = [], shaders: WebGLShader[] = [], programs: WebGLProgram[] = []
   let texture: WebGLTexture | null = null, depth: WebGLRenderbuffer | null = null, target: WebGLFramebuffer | null = null
