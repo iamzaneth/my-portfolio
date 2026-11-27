@@ -1,4 +1,5 @@
 import type { FlightView } from './flightView'
+import { createCosmicEnvironment } from './cosmicEnvironment'
 
 const colors = ['#9dbafa', '#c8d9ff', '#b0a4f5']
 const depthBands = [
@@ -27,8 +28,16 @@ function seededStars() {
 }
 
 const bands = seededStars()
+bands.push({ count: 9, near: .42, span: 3.6, spread: 2.6, size: 1.18, light: .58,
+  streak: 64, streakEvery: 2, exposure: 103,
+  stars: Array.from({ length: 9 }, (_, i) => ({
+    x: Math.sin(i * 127.1 + 4) * 2.6, y: Math.sin(i * 311.7 + 9) * 2.6,
+    z: (i * .417) % 3.6, size: .8, light: .65, color: colors[i % colors.length],
+  })),
+})
 
-export function createStarfield(canvas: HTMLCanvasElement) {
+export function createStarfield(canvas: HTMLCanvasElement, invalidate: () => void) {
+  const environment = createCosmicEnvironment(invalidate)
   const context = canvas.getContext('2d')
   let width = 0
   let height = 0
@@ -64,8 +73,11 @@ export function createStarfield(canvas: HTMLCanvasElement) {
     const halfWidth = width * .5
     const halfHeight = height * .5
     context.clearRect(0, 0, width, height)
+    environment.draw(context, view, 0)
+    environment.draw(context, view, 1)
 
-    for (const band of bands) {
+    for (const [bandIndex, band] of bands.entries()) {
+      if (bandIndex === 1) environment.draw(context, view, 2)
       const limit = Math.round(band.count * density)
       const margin = band.streak + 8
       for (let i = 0; i < limit; i++) {
@@ -82,8 +94,9 @@ export function createStarfield(canvas: HTMLCanvasElement) {
         const y = view.centerY + (star.y - view.y) * halfHeight / depth
         if (x < -margin || y < -margin || x > width + margin || y > height + margin) continue
         const proximity = Math.min(1, 1.1 / depth)
-        const alpha = star.light * band.light * fade * (.48 + .52 * proximity)
-        const radius = star.size * band.size * (.72 + proximity * .79)
+        const reference = bandIndex === 2 && i % 19 === 0
+        const alpha = Math.min(1, star.light * band.light * fade * (.48 + .52 * proximity) * (reference ? 1.5 : 1))
+        const radius = star.size * band.size * (.72 + proximity * .79) * (reference ? 1.5 : 1)
         context.fillStyle = star.color
 
         if (trail && band.streak && i % band.streakEvery === 0 && fade > .12) {
@@ -111,6 +124,11 @@ export function createStarfield(canvas: HTMLCanvasElement) {
           }
         }
         if (x < -3 || y < -3 || x > width + 3 || y > height + 3) continue
+        if (reference && radius > .9) {
+          context.globalAlpha = alpha * .18
+          context.fillRect(x - radius * 3.2, y - .3, radius * 6.4, .6)
+          context.fillRect(x - .3, y - radius * 3.2, .6, radius * 6.4)
+        }
         context.globalAlpha = alpha
         if (radius < .82) context.fillRect(x - radius, y - radius, radius * 2, radius * 2)
         else {
@@ -123,5 +141,5 @@ export function createStarfield(canvas: HTMLCanvasElement) {
     context.globalAlpha = 1
   }
 
-  return { resize, draw }
+  return { resize, draw, dispose: environment.dispose }
 }

@@ -8,35 +8,9 @@
   z-index: -1;
   overflow: clip;
   pointer-events: none;
-  background: radial-gradient(ellipse at 56% 44%, #101329, #080b19 62%, #060810);
+  background: #050914;
 }
-/* Overscan keeps translating gradient layers outside the viewport. */
-.cosmic-nebula, .cosmic-lighting { position: absolute; inset: -22%; }
-.cosmic-nebula i { position: absolute; inset: -5%; }
-.cosmic-nebula-far {
-  transform: translate3d(calc(var(--voyage-x) * .22), calc(var(--voyage-y) * .24 - var(--space-reading) * 8px), 0)
-    scale(calc(1 + var(--voyage-depth) * .023));
-}
-.cosmic-nebula-far i {
-  background:
-    radial-gradient(ellipse 48% 34% at 39% 33%, #414b823c, transparent 80%),
-    radial-gradient(ellipse 47% 27% at 71% 75%, #49367844, transparent 78%);
-  animation: nebula-drift 44s ease-in-out infinite alternate;
-}
-.cosmic-nebula-mid {
-  background:
-    radial-gradient(ellipse 50% 14% at 70% 40%, #6758aa41, #332d6d20 46%, transparent 77%),
-    radial-gradient(ellipse 38% 22% at 24% 66%, #1d487551, transparent 80%);
-  transform: translate3d(calc(var(--voyage-x) * .69), calc(var(--voyage-y) * .69 - var(--space-reading) * 20px), 0)
-    scale(calc(1 + var(--voyage-depth) * .069));
-}
-.cosmic-nebula-near {
-  background:
-    radial-gradient(ellipse 37% 8% at 33% 70%, #455bc046, #31316822 42%, transparent 78%),
-    radial-gradient(ellipse 29% 10% at 72% 32%, #6c429540, transparent 79%);
-  transform: translate3d(calc(var(--voyage-x) * 1.22), calc(var(--voyage-y) * 1.22 - var(--space-reading) * 24px), 0)
-    scale(calc(1 + var(--voyage-depth) * .105));
-}
+.cosmic-lighting { position: absolute; inset: -22%; opacity: .32; }
 .cosmic-lighting {
   transform: translate3d(calc(var(--voyage-x) * .4), calc(var(--voyage-y) * .43 - var(--space-reading) * 16px), 0)
     scale(calc(1 + var(--voyage-depth) * .045));
@@ -56,20 +30,14 @@
 .cosmic-meteors i { position: absolute; left: 89%; top: 12%; width: 105px; height: 1px; opacity: 0; background: linear-gradient(90deg, #d3e0ff, #8198ff40 38%, transparent); animation: meteor 36s linear 7s infinite; }
 .cosmic-meteors i:nth-child(2) { left: 73%; top: 18%; animation-delay: 24s; }
 .cosmic-background[data-paused=true] i { animation-play-state: paused; }
-@keyframes nebula-drift {
-  from { transform: translate3d(-.6%, .55%, 0); opacity: .72; }
-  to { transform: translate3d(.7%, -.45%, 0); opacity: 1; }
-}
 @keyframes meteor {
   0%, 1% { opacity: 0; transform: translate3d(0,0,0) rotate(-28deg); }
   2% { opacity: .67; }
   4%, 100% { opacity: 0; transform: translate3d(-300px,160px,0) rotate(-28deg); }
 }
 @media (max-width: 767px), (pointer: coarse) {
-  .cosmic-nebula-near { display: none; }
   .cosmic-meteors i:nth-child(2) { display: none; }
 }
 @media (prefers-reduced-motion: reduce) {
   .cosmic-meteors { display: none; }
-  .cosmic-nebula-far i { animation: none; }
 }

@@ -1,4 +1,4 @@
-import { catAtlas, catSprites } from './catSprites'
+import { catSprites } from './catSprites.ts'
 
 type Action = keyof typeof catSprites
 type Interaction = 'wave' | 'curious'
@@ -21,42 +21,26 @@ function chooseAction(previous?: Action) {
   return choices.find(({ weight }) => (roll -= weight) < 0)!.action
 }
 
-export function animateCat(stage: HTMLElement, sprite: HTMLElement) {
-  let timer: ReturnType<typeof setTimeout>
+export function animateCat(stage: HTMLElement, show: (frame: number) => void) {
+  let now = 0
+  let active = false
   let action: Action = 'idle'
   let step = 0
-  let shown = -1
   let frameUntil = 0
   let queued: Interaction | undefined
   let previousAction: Action | undefined
-  let lastInteraction = performance.now()
+  let lastInteraction = now
   let hoverAfter = 0
   let blinkAt = lastInteraction + between(1250, 2550)
   let actionAt = lastInteraction + between(6900, 9800)
 
-  function show(frame: number) {
-    if (frame === shown) return
-    shown = frame
-    const column = frame % catAtlas.columns
-    const row = Math.floor(frame / catAtlas.columns)
-    sprite.style.backgroundPosition = `${column / (catAtlas.columns - 1) * 100}% ${row / (catAtlas.rows - 1) * 100}%`
-  }
-
   function draw() {
     const [frame, duration] = catSprites[action][step]
     show(frame)
-    frameUntil = performance.now() + duration
-    schedule()
-  }
-
-  function schedule() {
-    // One clock handles the frame dwell and any action due during a held idle pose.
-    const due = action === 'idle' ? Math.min(frameUntil, blinkAt, actionAt, lastInteraction + sleepAfter) : frameUntil
-    timer = setTimeout(advance, Math.max(1, Math.ceil(due - performance.now())))
+    frameUntil = now + duration
   }
 
   function play(next: Action) {
-    clearTimeout(timer)
     action = next
     step = 0
     stage.dataset.action = next
@@ -64,7 +48,8 @@ export function animateCat(stage: HTMLElement, sprite: HTMLElement) {
   }
 
   function wake() {
-    lastInteraction = performance.now()
+    if (!active) return
+    lastInteraction = now
     if (action !== 'sleeping') return
     blinkAt = lastInteraction + between(2600, 4800)
     actionAt = lastInteraction + between(6800, 10500)
@@ -72,7 +57,6 @@ export function animateCat(stage: HTMLElement, sprite: HTMLElement) {
   }
 
   function advance() {
-    const now = performance.now()
     if (action === 'idle') {
       if (now - lastInteraction >= sleepAfter) { play('fallingAsleep'); return }
       if (now >= actionAt) {
@@ -89,7 +73,7 @@ export function animateCat(stage: HTMLElement, sprite: HTMLElement) {
       }
     }
 
-    if (now < frameUntil) { schedule(); return }
+    if (now < frameUntil) return
     if (++step < catSprites[action].length) { draw(); return }
     if (action === 'fallingAsleep') {
       play('sleeping')
@@ -102,7 +86,6 @@ export function animateCat(stage: HTMLElement, sprite: HTMLElement) {
   }
 
   function interact(next: Interaction) {
-    const now = performance.now()
     if (next === 'curious' && now < hoverAfter) return
     hoverAfter = now + 5500
     wake()
@@ -118,8 +101,12 @@ export function animateCat(stage: HTMLElement, sprite: HTMLElement) {
 
   return {
     interact,
+    setActive(value: boolean) { active = value },
+    tick(time: number) {
+      now = time
+      if (active) advance()
+    },
     stop() {
-      clearTimeout(timer)
       events.forEach(event => window.removeEventListener(event, wake))
       stage.dataset.action = 'idle'
       show(0)

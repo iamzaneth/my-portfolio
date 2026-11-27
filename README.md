@@ -22,18 +22,21 @@ Vite builds the static site to `dist/` for Vercel. The existing Vercel cache rul
 
 The chapter registry in `src/features/chapters/chapters.ts` drives chapter order, labels, and starfield atmosphere. The navigation controller uses the document scrollbar. On a desktop fine pointer, a wheel burst either reads to the edge of a tall chapter or advances to an adjacent one. Timing, delta, direction, and a burst latch keep inertial input from advancing a second chapter. Links and keyboard navigation share the controller, and touch scrolling remains native. Project slugs such as `#nextick` resolve to the corresponding mission.
 
-Adjacent desktop chapters use a 1,100 ms scroll interpolation. The same motion sample places the viewer along one continuous world-space route. Stars, constellation flybys, and nebula layers move with depth while the viewing orientation stays fixed. Each entrance begins when its element reaches the viewport. Animations start automatically. Reduced motion shortens travel, softens parallax and astronaut drift, and disables star streaks, meteors, the identity card’s idle float, and pipeline particles. Project and toolkit dialogs use the browser’s modal top layer, a contained reader, and focus restoration. Both detail modules load on demand.
+Adjacent desktop chapters use a 1,100 ms scroll interpolation. The same motion sample places the viewer along one continuous world-space route. Stars, constellation flybys, and nebula layers move with depth while the viewing orientation stays fixed. Each entrance begins when its element reaches the viewport. Animations start automatically. Reduced motion shortens travel, softens parallax and holds a static astronaut pose, and disables star streaks, meteors, the identity card’s idle float, and pipeline particles. Project and toolkit dialogs use the browser’s modal top layer, a contained reader, and focus restoration. Both detail modules load on demand.
 
 ## Art and content
 
-- `src/features/cosmic/` draws a deterministic perspective starfield on Canvas 2D during travel and native scroll. SVG constellations, CSS atmospheres, and occasional meteors share the fixed background. The constellation data is credited in its source file.
+- `src/features/cosmic/` composites deterministic galactic microstructure, filaments, absorbing dust, and perspective stars on one event-driven Canvas 2D surface. Cached world planes follow the existing camera route at different depths. SVG constellations, chapter atmospheres, and meteors remain intact. See [the cosmic source guide](assets/source/cosmic/README.md).
 - `src/features/identity/` holds the titanium crew ID. The original portrait is inset into a 15 px shell with a matching reverse face, connected edges, recess walls, and beveled corner facets. A stable button handles pointer tilt and front and back selection.
-- `src/features/mascot/` animates one astronaut sprite on Home. The generator builds registered 96 × 96 poses from the original pixel palette and a fixed-length articulated arm rig with projected reaches, paw-facing poses, and exposed boot soles. Timed clips handle breathing, gestures, and rest, while CSS floats the cat independently. Ambient playback starts after the atlas decodes and pauses when the mascot is off-screen or the tab is hidden.
+- `src/features/mascot/` renders one genuinely volumetric pixel-art cat in an isolated 112 × 112 WebGL surface, with a shared articulated model, quaternion orientation, perspective depth, inertial drift, and local-space jetpack thrust. One coordinated clock retains all 14 timed gesture clips and pauses offscreen or in hidden tabs. The reproducible 96 × 96 atlas is loaded only as a WebGL compatibility fallback. See [the character proportion and asset guide](assets/source/mascot/README.md).
 - `src/data/` holds the profile, résumé visibility flag, skills, technology descriptions, and project case studies. The Toolkit links technologies to projects by their recorded stack.
 
 ```sh
 pnpm assets:cat
 pnpm assets:cat:check
+pnpm assets:cosmos
+pnpm assets:cosmos:check
+pnpm test:visuals
 pnpm assets:prepare
 ```
 

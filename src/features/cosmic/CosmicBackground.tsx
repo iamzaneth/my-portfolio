@@ -62,7 +62,7 @@ export default function CosmicBackground({ motion }: { motion: ChapterMotionSour
     const art = canvas.current!
     const lighting = Array.from(element.querySelectorAll<HTMLElement>('.cosmic-atmosphere'))
     const groups = Array.from(element.querySelectorAll<SVGGElement>('.cosmic-landmark'))
-    const starfield = createStarfield(art)
+    const starfield = createStarfield(art, () => { previous = undefined; render(motion.current) })
     const reduced = matchMedia('(prefers-reduced-motion: reduce)')
     const coarse = matchMedia('(pointer: coarse)')
     const narrow = matchMedia('(max-width: 1023px)')
@@ -112,6 +112,7 @@ export default function CosmicBackground({ motion }: { motion: ChapterMotionSour
     document.addEventListener('visibilitychange', refresh)
     return () => {
       unsubscribe()
+      starfield.dispose()
       observer?.disconnect()
       window.removeEventListener('resize', refresh)
       reduced.removeEventListener('change', refresh)
@@ -121,9 +122,6 @@ export default function CosmicBackground({ motion }: { motion: ChapterMotionSour
   }, [motion])
 
   return <div ref={sky} className="cosmic-background" aria-hidden="true">
-    <div className="cosmic-nebula cosmic-nebula-far"><i /></div>
-    <div className="cosmic-nebula cosmic-nebula-mid" />
-    <div className="cosmic-nebula cosmic-nebula-near" />
     <div className="cosmic-lighting">
       {chapters.map(({ id }) => <div className="cosmic-atmosphere" key={id} data-atmosphere={id} />)}
     </div>

@@ -3,6 +3,7 @@ import { mkdir, copyFile, readFile, writeFile } from 'node:fs/promises'
 
 // Build the native astronaut atlas alongside the other local assets.
 await import('./build-cat-atlas.mjs')
+await import('./build-cosmos.mjs')
 
 // A portrait derivative preserves the original composition for the larger ID.
 await sharp('assets/source/avatar.png').resize({ width: 720, withoutEnlargement: true }).webp({ quality: 85 }).toFile('public/avatar-portrait.webp')
