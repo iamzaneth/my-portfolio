@@ -4,7 +4,7 @@ The portfolio of Tran Thien Phuc (Zaneth), a Data Engineering student at Ho Chi 
 
 ## Run locally
 
-Use Node.js 22.12+ and pnpm 11.18.0. The project uses React, TypeScript, Vite, and Tailwind CSS.
+Use Node.js 22.13 or later within the 22.x series, or Node.js 24 or later, with pnpm 11.18.0. The project uses React, TypeScript, Vite, and Tailwind CSS.
 
 ```sh
 pnpm install --frozen-lockfile
