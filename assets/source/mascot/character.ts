@@ -47,7 +47,7 @@ export function createCatModel(p: Record<string, string>) {
     visible: (x: number, y: number, z: number) => boolean = () => true) {
     const maximum = Math.max(...radius)
     if (maximum < 2) { segments = Math.min(segments, 8); rings = Math.min(rings, 4) }
-    else if (maximum < 5) { segments = Math.min(segments, 12); rings = Math.min(rings, 8) }
+    else if (maximum < 5 && typeof color !== 'function') { segments = Math.min(segments, 12); rings = Math.min(rings, 8) }
     const point = (u: number, v: number) => {
       const n = [Math.sin(v) * Math.cos(u), Math.cos(v), Math.sin(v) * Math.sin(u)]
       const normal = n.map((x, i) => x / radius[i]), length = Math.hypot(...normal)
@@ -151,17 +151,26 @@ export function createCatModel(p: Record<string, string>) {
   ellipsoid([-10.6, 23.4, 8], [1, 3.1, .65], 1, glint, 10, 8)
   ellipsoid([-13.6, 19.4, 8.3], [.65, 1.7, .5], 1, blue, 8, 6)
   ellipsoid([10, 25.1, 7], [2.2, .65, .5], 1, lilac, 10, 6)
+
+  const gloveRadii = [4.2, 3.2, 3.1] as const
+  const fingerPadCenters = [-2, 0, 2]
+  function gloveMaterial(x: number, y: number, z: number) {
+    // Color the curved glove surface on the inward-facing side of each wrist.
+    if (z < .5) return suit
+    const across = x * gloveRadii[0], along = y * gloveRadii[1]
+    const palmPad = (across / 1.9) ** 2 + ((along - .4) / 1.2) ** 2 < 1
+    const fingerRow = ((along + 1.5) / .64) ** 2
+    const fingerPad = fingerPadCenters.some(center => ((across - center) / .74) ** 2 + fingerRow < 1)
+    return palmPad || fingerPad ? pad : suit
+  }
+
   for (let side = 0; side < 2; side++) {
     const upper = 2 + side * 3, fore = upper + 1, paw = upper + 2
     ellipsoid([0, -3.5, 0], [4.4, 5.7, 4.4], upper, suit, 16, 10)
     ellipsoid([0, 0, 0], [3.9, 3.9, 3.9], fore, steel, 12, 8)
     ellipsoid([0, -2.8, 0], [3.8, 4.4, 3.8], fore, suit, 16, 10)
     ellipsoid([0, -.2, 0], [4, 1.2, 4], paw, lilac, 12, 6)
-    ellipsoid([0, -2.7, 0], [4.2, 3.2, 3.1], paw, suit, 16, 10)
-    // Raised palm-side inserts. The wrist and depth buffer determine visibility;
-    // no markings exist on the glove back. Pads occupy real surface area.
-    ellipsoid([0, -2.3, 2.8], [1.9, 1.45, .6], paw, pad, 12, 8)
-    for (const x of [-2.1, 0, 2.1]) ellipsoid([x, -4.2, 2.55], [.8, .8, .5], paw, pad, 8, 6)
+    ellipsoid([0, -2.7, 0], gloveRadii, paw, gloveMaterial, 40, 20)
     const thigh = 8 + side * 3, shin = thigh + 1, boot = thigh + 2
     ellipsoid([0, -3.1, 0], [4.6, 5.1, 4.5], thigh, suit, 16, 10)
     ellipsoid([0, -.2, 0], [4.2, 3, 4.2], shin, steel, 12, 8)

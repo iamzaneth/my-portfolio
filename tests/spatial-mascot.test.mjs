@@ -117,3 +117,21 @@ test('shoulder, hip, collar and pack attachments remain inside adjoining volumes
   assert.ok(15 - proportions.helmet[1] < .4 + 1, 'collar meets helmet')
   assert.ok(-11.2 + 4.9 > -rz, 'pack overlaps the rear mount')
 })
+
+test('pink pad vertices sit on both glove palms', () => {
+  const model = createCatModel(catPalette)
+  const padBase = [1, 3, 5].map(index => Math.fround(parseInt(catPalette.padBase.slice(index, index + 2), 16) / 255))
+  const padCounts = new Map([[4, 0], [7, 0]])
+
+  for (let offset = 0; offset < model.length; offset += vertexStride) {
+    const bone = model[offset + 15]
+    if (!padCounts.has(bone) || !padBase.every((channel, index) => model[offset + 9 + index] === channel)) continue
+    const [x, y, z] = model.subarray(offset, offset + 3)
+    assert.ok(z > 0, 'pads belong on the palm side of the glove')
+    close((x / 4.2) ** 2 + ((y + 2.7) / 3.2) ** 2 + (z / 3.1) ** 2, 1, 1e-6)
+    padCounts.set(bone, padCounts.get(bone) + 1)
+  }
+
+  assert.ok(padCounts.get(4) > 0)
+  assert.equal(padCounts.get(4), padCounts.get(7))
+})

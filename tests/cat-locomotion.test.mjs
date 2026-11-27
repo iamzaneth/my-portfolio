@@ -4,7 +4,7 @@ import { blendCatPose, createCatLocomotion, createCatPoseMixer, createLivePose, 
 import { applyLocalThrust, createCatDrift } from '../src/features/mascot/createCatDrift.ts'
 import { quaternion } from '../src/features/mascot/spatialMath.ts'
 import { createCatRig, boneCount } from '../assets/source/mascot/character.ts'
-import { poses } from '../assets/source/mascot/poses.mjs'
+import { clips, poses } from '../assets/source/mascot/poses.mjs'
 
 const close = (a, b, epsilon = 1e-7) => assert.ok(Math.abs(a - b) < epsilon, `${a} differs from ${b}`)
 const angleDistance = (a, b) => Math.abs(((a - b + 540) % 360) - 180)
@@ -77,6 +77,29 @@ test('palms face the viewer during either wave and turn away in a relaxed glove 
   assert.ok(rig.bones[4][10] < -.9 && rig.bones[7][10] < -.9)
   rig.update(poses.waveOut); assert.ok(rig.bones[7][10] > .9)
   rig.update(poses.leftOut); assert.ok(rig.bones[4][10] > .9)
+})
+
+test('both wrists turn inward continuously as the hand rises to wave', () => {
+  const rig = createCatRig()
+  for (const [clip, side, prefix, wristBone, outward] of [
+    ['wave', 'right', 'wave', 7, 1],
+    ['leftWave', 'left', 'left', 4, -1],
+  ]) {
+    const frames = clips[clip]
+    const raised = frames.findIndex(([key]) => key === prefix + 'Out')
+    let previousTurn = 172
+    for (const [key] of frames.slice(1, raised + 1)) {
+      const turn = poses[key][side].turn
+      const delta = ((turn - previousTurn + 540) % 360) - 180
+      assert.ok(delta >= 0, `${key} reverses the wrist roll`)
+      previousTurn = turn
+    }
+
+    rig.update(poses[prefix + 'Lift'])
+    const forearm = rig.bones[wristBone - 1], wrist = rig.bones[wristBone]
+    const palmSide = forearm[0] * wrist[8] + forearm[1] * wrist[9] + forearm[2] * wrist[10]
+    assert.ok(palmSide * outward < -.8, `${side} palm should face inward during the lift`)
+  }
 })
 
 test('pack thrust includes local torso articulation as well as global orientation', () => {
