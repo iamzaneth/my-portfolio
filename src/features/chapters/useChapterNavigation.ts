@@ -359,6 +359,11 @@ export function useChapterNavigation() {
     if (initial) navigate(initial, { record: false, instant: true })
     else scheduleMeasure()
 
+    if (document.documentElement.hasAttribute('data-entry-loading')) {
+      document.getElementById('root')!.dataset.entryTarget = chapters[initial?.index ?? 0].label
+      document.dispatchEvent(new Event('portfolio:entry-ready'))
+    }
+
     window.addEventListener('scroll', scheduleMeasure, { passive: true })
     window.addEventListener('wheel', wheel, { passive: false })
     window.addEventListener('keydown', key)

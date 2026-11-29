@@ -17,9 +17,102 @@
     <meta property="og:image:alt" content="Zaneth’s purple pixel-art cat logo" />
     <meta name="twitter:card" content="summary_large_image" />
     <title>Zaneth</title>
+    <style>#entry-loading { display: none }</style>
+    <link rel="stylesheet" href="/entry-loading.css" />
+    <script>
+      (() => {
+        const html = document.documentElement
+        const type = performance.getEntriesByType('navigation')[0]?.type
+        const shortcutKey = 'zaneth-entry-reload-shortcut'
+        let seen = false
+        let shortcutAt = 0
+        try {
+          seen = sessionStorage.getItem('zaneth-entry-seen') === '1'
+          shortcutAt = Number(sessionStorage.getItem(shortcutKey))
+          sessionStorage.removeItem(shortcutKey)
+          sessionStorage.setItem('zaneth-entry-seen', '1')
+        } catch { /* The entrance still works when tab storage is unavailable. */ }
+
+        // Navigation Timing groups all reloads together. Remember only shortcuts the page receives.
+        addEventListener('keydown', event => {
+          if (!event.isTrusted || event.repeat || event.defaultPrevented) return
+          const f5 = event.key === 'F5'
+          const requested = event.ctrlKey && !event.shiftKey && !event.altKey && !event.metaKey
+            && (f5 || event.key.toLowerCase() === 'r')
+          try {
+            if (requested) sessionStorage.setItem(shortcutKey, String(performance.timeOrigin + performance.now()))
+            else if (f5) sessionStorage.removeItem(shortcutKey)
+          } catch { /* Leave the browser shortcut available when storage is blocked. */ }
+        }, { capture: true, passive: true })
+
+        const ageAtNavigation = performance.timeOrigin - shortcutAt
+        const shortcutReload = shortcutAt > 0 && ageAtNavigation >= 0 && ageAtNavigation <= 2000
+        if (type === 'back_forward' || (type === 'reload' ? !shortcutReload : seen)) return
+
+        function blockScroll(event) {
+          if (event.ctrlKey || event.metaKey || event.altKey) return
+          if (event.type !== 'wheel' && ![' ', 'ArrowUp', 'ArrowDown', 'PageUp', 'PageDown', 'Home', 'End'].includes(event.key)) return
+          event.preventDefault()
+          event.stopImmediatePropagation()
+        }
+
+        function release() {
+          clearTimeout(deadline)
+          html.removeAttribute('data-entry-loading')
+          const app = document.getElementById('root')
+          app?.removeAttribute('inert')
+          app?.removeAttribute('data-entry-target')
+          document.getElementById('entry-loading')?.remove()
+          removeEventListener('wheel', blockScroll, true)
+          removeEventListener('keydown', blockScroll, true)
+          removeEventListener('pagehide', release)
+          document.removeEventListener('portfolio:entry-complete', release)
+        }
+
+        const deadline = setTimeout(release, 4300)
+        html.setAttribute('data-entry-loading', '')
+        addEventListener('wheel', blockScroll, { capture: true, passive: false })
+        addEventListener('keydown', blockScroll, true)
+        addEventListener('pagehide', release, { once: true })
+        document.addEventListener('portfolio:entry-complete', release, { once: true })
+      })()
+    </script>
   </head>
   <body>
     <div id="root"></div>
+    <div id="entry-loading">
+      <span class="entry-status" role="status">Loading portfolio</span>
+      <div class="entry-screen" aria-hidden="true">
+        <canvas class="entry-stars"></canvas>
+        <div class="entry-frame"><span>Zaneth</span><span data-entry-destination>Destination</span></div>
+        <div class="entry-console">
+          <div class="entry-visual">
+            <img src="/branding/logo-mark.png" class="entry-logo" width="103" height="150" alt="" />
+            <canvas class="entry-art" width="224" height="158"></canvas>
+          </div>
+          <p class="entry-caption">Station access</p>
+          <p class="entry-title">Opening gateway</p>
+          <div class="entry-progress"><i></i></div>
+        </div>
+      </div>
+      <canvas class="entry-flight" aria-hidden="true" hidden></canvas>
+    </div>
+    <script>
+      if (document.documentElement.hasAttribute('data-entry-loading')) {
+        document.getElementById('root').inert = true
+        const entryScript = document.createElement('script')
+        entryScript.src = '/entry-loading.js'
+        entryScript.async = true
+        entryScript.onerror = () => {
+          const finish = () => document.dispatchEvent(new Event('portfolio:entry-complete'))
+          if (document.getElementById('root').hasAttribute('data-entry-target')) finish()
+          else document.addEventListener('portfolio:entry-ready', finish, { once: true })
+        }
+        document.head.append(entryScript)
+      } else {
+        document.getElementById('entry-loading').remove()
+      }
+    </script>
     <script type="module" src="/src/main.tsx"></script>
   </body>
 </html>
