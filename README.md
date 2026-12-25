@@ -6,7 +6,7 @@ Lately, I’ve been working with Python and SQL, learning how real-time data sys
 
 ## What I’ve built
 
-**NexTick** turns live Binance trades into an interactive candlestick chart. I used Kafka to stream trade events and QuestDB to store historical candles, so the chart can show both what’s happening now and what happened earlier. [NexTick on GitHub](https://github.com/iamzaneth/NexTick)
+**NexTick** displays live Binance trades, order book depth and candlestick charts in a read-only dashboard. I used Python and Kafka to process market events, QuestDB to store closed one-minute candles and NestJS to deliver history and live updates to React. The pipeline monitor shows worker activity and Kafka traffic. [Watch the NexTick demos](https://github.com/iamzaneth/NexTick#demos)
 
 ## Get in touch
 
