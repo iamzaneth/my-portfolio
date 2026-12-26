@@ -4,10 +4,6 @@ import { StationLabel } from '@/components/SectionHeading'
 
 export default function Hero() {
   return <section id="home" className="hero" aria-labelledby="hero-title">
-    <div className="launch-sky" aria-hidden="true">
-      <i className="distant-moon" />
-      <i className="horizon" />
-    </div>
     <div className="page-container hero-intro">
       <StationLabel chapter="home" />
       <h1 id="hero-title" data-enter>{profile.name}</h1>

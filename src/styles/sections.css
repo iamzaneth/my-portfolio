@@ -1,17 +1,7 @@
 main > .hero {
-  --ground: clamp(86px, 15svh, 185px);
   display: flex; flex-direction: column; isolation: isolate;
   padding: clamp(34px, 6svh, 90px) 0 0;
 }
-.launch-sky { position: absolute; z-index: -1; inset: 0; overflow: clip; pointer-events: none; background: radial-gradient(ellipse at 50% 36%, #0b112f88, transparent 58%); }
-.horizon { position: absolute; left: 50%; bottom: var(--ground); translate: -50% 50%; width: max(135%, 800px); height: max(285px, 45svh); background: url('../features/cosmic/horizon.webp') center / 100% 100% no-repeat; }
-.distant-moon {
-  position: absolute; top: 12%; right: 12%; width: clamp(54px, 6.8vw, 110px); aspect-ratio: 1; border-radius: 50%;
-  background: radial-gradient(circle at 64% 33%, #0a0f21 39%, #121939 59%, #514f98 71%, #afa6ff 77%, #fff);
-  box-shadow: -2px 3px 16px #8875ff30, inset 1px -1px 2px #c6d0ff90;
-  rotate: -29deg;
-}
-.distant-moon::after { content: ''; position: absolute; inset: 38% -44%; border: 1px solid #b6baff8a; border-top-color: transparent; border-radius: 50%; box-shadow: 0 3px 1px -2px #9798ff8a; }
 .hero-intro { text-align: center; margin-block: auto; }
 .hero .station-label { justify-content: center; }
 .hero h1 { margin: clamp(14px, 2.5svh, 32px) auto 16px; width: fit-content; padding: 0 .08em .07em 0; font-size: clamp(48px, min(8.1vw, 13svh), 140px); line-height: 1.03; font-weight: 800; letter-spacing: -.059em; word-spacing: .035em; background: linear-gradient(113deg,#f7faff 8%,#b9d9ff 41%,#a6aeff 68%,#cfafff); background-clip: text; color: transparent; }
@@ -23,9 +13,6 @@ main > .hero {
 .hero-actions .primary-button { background: linear-gradient(110deg,#a0d4ff,#b7adff); box-shadow: 0 4px 28px #7a91ff2e; }
 .hero-bottom { display: flex; justify-content: space-between; align-items: end; padding-bottom: 8px; height: var(--ground); }
 .hero-bottom a { color: #d0d9f7; text-shadow: 0 1px 5px #070b1e; }
-@media (min-width: 768px) and (max-width: 1050px) {
-  .distant-moon { top: 8%; right: 9%; width: 5.8vw; }
-}
 @media (max-width: 767px) {
   .hero h1 { font-size: 10.9vw; margin-block: 19px 12px; }
   .hero-copy { max-width: 40ch; margin-inline: auto; font-size: 14px; }
@@ -33,11 +20,9 @@ main > .hero {
   .hero-role { font-size: clamp(15px, 4.4vw, 21px); }
   .hero-actions { gap: 9px; }
   .hero-actions .button { gap: 7px; padding-inline: 13px; }
-  .distant-moon { top: 5%; right: 9%; width: 40px; }
   .hero-bottom { padding-bottom: 10px; }
 }
 @media (max-width: 767px) and (max-height: 700px) {
-  .distant-moon { width: 28px; top: 4%; right: 7%; }
   .hero-copy { gap: 10px; }
   .hero h1 { margin-top: 13px; }
 }

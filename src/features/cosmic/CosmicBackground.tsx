@@ -4,6 +4,7 @@ import type { ChapterMotion, ChapterMotionSource } from '@/features/chapters/cha
 import { createStarfield } from './perspectiveStars'
 import { flightView, type FlightView } from './flightView'
 import { figures } from './constellations'
+import { planetRoute } from './cosmicProjection'
 import './cosmic.css'
 
 // Landmarks share the starfield's coordinates. A near landmark can leave
@@ -62,6 +63,7 @@ export default function CosmicBackground({ motion }: { motion: ChapterMotionSour
   useEffect(() => {
     const element = sky.current!
     const art = canvas.current!
+    const planets = element.querySelector<HTMLElement>('.cosmic-planets')!
     const lighting = Array.from(element.querySelectorAll<HTMLElement>('.cosmic-atmosphere'))
     const groups = Array.from(element.querySelectorAll<SVGGElement>('.cosmic-landmark'))
     const starfield = createStarfield(art, () => { previous = undefined; render(motion.current) })
@@ -75,6 +77,12 @@ export default function CosmicBackground({ motion }: { motion: ChapterMotionSour
     function render(sample: ChapterMotion) {
       if (!width || !height) return
       const { position, reading, velocity } = sample
+      if (position !== previous?.position || reading !== previous?.reading) {
+        const route = planetRoute(position, reading)
+        for (const [key, value] of Object.entries(route)) {
+          planets.style.setProperty('--' + key, value.toFixed(5))
+        }
+      }
       if (position !== previous?.position) {
         lighting.forEach((layer, index) => {
           const weight = Math.max(0, 1 - Math.abs(index - position))
@@ -130,6 +138,13 @@ export default function CosmicBackground({ motion }: { motion: ChapterMotionSour
         </g>
       </g>)}
     </svg>
+    <div className="cosmic-planets">
+      <div className="launch-glow" />
+      <div className="ringed-world"><i /></div>
+      <div className="departure-horizon" />
+      <div className="passing-crescent" />
+      <div className="arrival-horizon" />
+    </div>
     <div className="cosmic-meteors"><i /><i /></div>
   </div>
 }
