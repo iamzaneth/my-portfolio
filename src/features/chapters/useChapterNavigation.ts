@@ -37,6 +37,8 @@ export function useChapterNavigation() {
     let hasPresentedHome = false
     let frame = 0
     let readingFrame = 0
+    let settlingFrame = 0
+    let previousScrollTime = 0
     let travel: Travel | undefined
     let arrival: IntersectionObserver | undefined
     let dialogHoldingScroll = false
@@ -137,7 +139,19 @@ export function useChapterNavigation() {
       }
     }
 
-    function measure() {
+    // Native scroll events carry no velocity. Smooth the measured chapter
+    // displacement and let the exposure fade out after a finger lifts.
+    function settle(now: number) {
+      settlingFrame = 0
+      if (travel || dialogHoldingScroll) return
+      const speed = motion.current.velocity * Math.exp(-(now - previousScrollTime) / 38)
+      previousScrollTime = now
+      const velocity = Math.abs(speed) > .00008 ? speed : 0
+      motion.publish({ ...motion.current, velocity })
+      if (velocity) settlingFrame = requestAnimationFrame(settle)
+    }
+
+    function measure(now: number) {
       readingFrame = 0
       if (travel || dialogHoldingScroll) return
       const index = visibleChapter()
@@ -156,15 +170,21 @@ export function useChapterNavigation() {
         reading += nativeOrigin.readingOffset * weight
         if (!weight) nativeOrigin = undefined
       }
-      motion.publish({
-        position: Math.max(0, Math.min(sections.length - 1, position)),
-        reading: Math.max(0, reading),
-        velocity: 0,
-      })
+      position = Math.max(0, Math.min(sections.length - 1, position))
+      const elapsed = now - previousScrollTime
+      previousScrollTime = now
+      const dt = elapsed > 80 ? 1000 / 60 : Math.max(4, elapsed)
+      const rate = (position - motion.current.position) / dt
+      const last = rate * motion.current.velocity < 0 ? 0 : motion.current.velocity
+      const speed = rate + (last - rate) * Math.exp(-dt / 38)
+      const velocity = Math.max(-maxTravelSpeed, Math.min(maxTravelSpeed, speed))
+      motion.publish({ position, reading: Math.max(0, reading), velocity })
+      if (velocity) settlingFrame = requestAnimationFrame(settle)
     }
 
     function scheduleMeasure() {
       if (travel || dialogHoldingScroll) return
+      cancelAnimationFrame(settlingFrame)
       if (location.hash === locationKey) lastY = scrollY
       if (!readingFrame) readingFrame = requestAnimationFrame(measure)
     }
@@ -196,6 +216,7 @@ export function useChapterNavigation() {
       const from = visibleChapter()
       cancel()
       cancelAnimationFrame(readingFrame)
+      cancelAnimationFrame(settlingFrame)
       readingFrame = 0
       if (record && location.hash !== target.hash) history.pushState(history.state, '', target.hash)
       locationKey = location.hash
@@ -350,6 +371,8 @@ export function useChapterNavigation() {
 
     function beforeDialog() {
       dialogHoldingScroll = true
+      cancelAnimationFrame(settlingFrame)
+      motion.publish({ ...motion.current, velocity: 0 })
       interrupt()
     }
 
@@ -391,6 +414,7 @@ export function useChapterNavigation() {
       cancel()
       arrival?.disconnect()
       cancelAnimationFrame(readingFrame)
+      cancelAnimationFrame(settlingFrame)
       history.scrollRestoration = previousRestoration
       window.removeEventListener('scroll', scheduleMeasure)
       window.removeEventListener('wheel', wheel)

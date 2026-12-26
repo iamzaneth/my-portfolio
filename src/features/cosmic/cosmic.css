@@ -69,6 +69,22 @@
   box-shadow: 0 0 6px #c6b3ff70;
   transform: translate(-1090%, 305%);
 }
+.distant-moon {
+  width: clamp(90px, 18vmin, 224px); aspect-ratio: 1; border-radius: 50%;
+  background:
+    radial-gradient(circle at 34% 62%, #070c1b 35%, #10162eda 53%, #2d4585a8 61%, #8ba6fd8c 67%, #dcf5ff 71%),
+    radial-gradient(ellipse at 75% 20%, #788fde 3%, transparent 13%),
+    linear-gradient(35deg, #1d2754 54%, #5369b6 72%, #394884 76%, #98baff);
+  box-shadow: 6px -5px 29px #526cef4a, inset -1px 1px 2px #c9e1ffb5;
+}
+.violet-world {
+  width: clamp(120px, 24vmin, 300px); aspect-ratio: 1; border-radius: 50%;
+  background:
+    radial-gradient(circle at 67% 30%, #080b1a 28%, #140e29ee 52%, #3718449c 64%, #ec8bd278 71%, #ffe0dc 76%),
+    repeating-linear-gradient(19deg, #a576b536 0%, transparent 2.6%, #200b3a70 4%, transparent 5.6%),
+    linear-gradient(19deg, #f2abcb 6%, #8f5bba 18%, #552158 24%, #ae5996 27%, #391c55 32%, #885398 42%);
+  box-shadow: -7px 7px 36px #b44df03d, inset 1px -1px 3px #ffcadc8a;
+}
 .passing-crescent {
   width: clamp(160px, 40vmin, 510px); aspect-ratio: 1; border-radius: 50%;
   background:
