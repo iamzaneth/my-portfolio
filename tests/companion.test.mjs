@@ -66,6 +66,32 @@ test('stopping leads to rest without a spurious click', () => {
   assert.ok(cat.sit > .99)
 })
 
+test('a swat clears the face, lands on the spot, then returns to stance', () => {
+  for (const yaw of [-1.3,0,1.3]) for (const paw of [-1,0,1]) {
+    const cat = Object.assign(new Companion(),{yaw,paw,sit:0})
+    cat.play('pounce')
+    function toes(progress) {
+      cat.progress = progress
+      const result = []
+      poseOrbit(cat,0,.8,(m,_color,_glow,_taper,softness)=>{
+        if (softness===1) result.push([m[12],m[13]])
+      })
+      assert.equal(result.length,4)
+      return result
+    }
+    const resting = toes(0)
+    const raised = toes(.24)
+    const landed = toes(.46)
+    for (const [index,side] of [[1,-1],[3,1]]) {
+      if (paw!==0 && paw!==side) continue
+      assert.ok(side*raised[index][0]>27)
+      assert.ok(raised[index][1]>resting[index][1]+25)
+      assert.ok(Math.abs(landed[index][0]-44*Math.sin(yaw))<7)
+    }
+    assert.deepEqual(toes(1),resting)
+  }
+})
+
 test('the coat is one connected surface in resting, moving and striking poses', () => {
   const skin = createSkin()
   for (const pose of [{}, {sleep:1}, {sit:0,gait:1,crouch:1,yaw:1.6},

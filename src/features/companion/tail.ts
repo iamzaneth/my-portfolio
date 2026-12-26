@@ -36,7 +36,7 @@ export class Tail {
     this.back = mix(this.back,cat.backing ? 1 : 0,1-Math.exp(-12*dt))
     this.settle = mix(this.settle ?? cat.sit,cat.sit,1-Math.exp(-6*dt))
     const sway = .25*sin(time*3.05) + .12*sin(time*4.9)
-    const balance = .62*Math.tanh(angularVelocity*.24)
+    const balance = .62*Math.tanh(angularVelocity*.24)*(1-.36*cat.crouch)
     const step = (.18+.09*this.back)*gait*sin(stride-.5)
     // A pair of small flicks travels to the tip even when resting.
     const flick = Math.max(0,cos(time*2.25))**8*sin(time*18)
@@ -44,7 +44,7 @@ export class Tail {
     this.base.advance(balance+step+sway*(1-.65*gait),25,dt)
     this.middle.advance(this.base.angle+.09*sin(time*3.4)+.14*flick,19,dt)
     this.tip.advance(this.middle.angle+.32*flick+.28*play,16,dt)
-    this.pitch.advance(1.16 - .17*gait - .87*run + .12*this.back + .32*play,18,dt)
+    this.pitch.advance(1.16 - .23*gait - .81*run + .14*this.back + .22*play-.76*cat.pawLift,18,dt)
     this.tuck.advance(cat.curl,18,dt)
   }
 
@@ -67,13 +67,14 @@ export class Tail {
       // Integrate the direction, not the position, to keep the tail the
       // same length as it uncurls from a hook into a running counterweight.
       const hook = (1.05+.38*sin(time*3.1-2*u)+.3*this.back)*(1-run)
-      const lift = this.pitch.angle + (u-.44)*hook + .18*gait*cos(stride-u*3)
+      const tipCurl = (1-run)*(.52*cat.crouch+.14*this.back)*u**4
+      const lift = this.pitch.angle + (u-.44)*hook + tipCurl + .16*gait*cos(stride-u*3)
         + .17*tipWave*u*u + .48*stagger*sin(PI*spin+time*9-u*3)
       const sway = bend + u*u*(.14*sin(time*4-u*3)+.26*chase)
       let dx = sin(sway), dy = sin(lift)*cos(sway), dz = -cos(lift)*cos(sway)
 
       // Sweep across the ground on sitting, then wrap along the flank.
-      const sweep = mix(1.04+.36*u+.19*sin(time*2.6-u*2), 1.32+2.46*u, sleep)
+      const sweep = mix(.91+.43*u+.15*sin(time*2.6-u*2), 1.32+2.46*u, sleep)
       const twitch = (1-.76*sleep)*(this.tip.angle-this.middle.angle)
       dx = mix(dx,sin(sweep+twitch),rest)
       // Limit the downward pull while the hips are still high.
@@ -85,12 +86,12 @@ export class Tail {
       dy = mix(dy,-cos(u*PI),curl)
       dz = mix(dz,sin(u*PI),curl)
       // Trail the hips through a fast spin and gradually straighten on exit.
-      const arc = mix(.24,.28-1.84*u + .25*sin(PI*spin*6-u*3),extended)
+      const arc = mix(.52,.43-2.17*u + .28*sin(PI*spin*6-u*3),extended)
       dx = mix(dx,sin(arc),whirl)
       dy = mix(dy,mix(1.25,.38+.27*sin(PI*spin*6-u*3),extended),whirl)
       dz = mix(dz,-cos(arc),whirl)
       dx = mix(dx,.08*sin(time*7-u*4),fallen)
-      dy = mix(dy,.58-u+.12*u*sin(time*7-u*4),fallen)
+      dy = mix(dy,.39-.69*u+.09*u*sin(time*7-u*4),fallen)
       dz = mix(dz,-1,fallen)
       const length = linkLength/Math.max(.001,Math.hypot(dx,dy,dz))
       x += dx*length

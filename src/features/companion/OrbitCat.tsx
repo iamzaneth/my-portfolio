@@ -155,6 +155,13 @@ export default function OrbitCat() {
         cat.play('pounce')
       }
     }
+    // Browsers start autoscroll on mousedown, open links on auxclick
+    // and show the context menu at different points in a right click.
+    function reservePawButtons(event: MouseEvent) {
+      if (modal || reduced.matches || document.documentElement.hasAttribute('data-entry-loading')) return
+      if ('pointerType' in event && event.pointerType !== 'mouse') return
+      if (event.button === 1 || event.button === 2) event.preventDefault()
+    }
     function release() {
       if (cat.action==='loading') {
         cat.action = null
@@ -185,6 +192,9 @@ export default function OrbitCat() {
     window.addEventListener('resize', measure, options)
     window.addEventListener('pointermove', move, options)
     window.addEventListener('pointerdown', press, options)
+    for (const event of ['mousedown','auxclick','contextmenu'] as const) {
+      window.addEventListener(event, reservePawButtons, { capture: true, signal: events.signal })
+    }
     window.addEventListener('pointerup', press, options)
     window.addEventListener('pointerup', release, options)
     window.addEventListener('pointercancel', release, options)

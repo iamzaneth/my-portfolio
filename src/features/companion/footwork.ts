@@ -34,7 +34,7 @@ class Paw {
     const rootX = cat.x, rootZ = (cat.y - groundOffset*scale)/depthScale
     const folded = sit*(1-sleep)
     const restX = side * (9 + (front ? -3*folded : 3*folded))
-    const restZ = front ? 17 - 5*folded + 15*sleep + 4*crouch : -16 + 18*folded
+    const restZ = front ? 17 - 5*folded + 15*sleep + 6*crouch : -16 - 3*crouch + 18*folded
     const dx = this.groundX-rootX, dz = this.groundZ-rootZ
     const lockedX = (c*dx - s*dz)/scale
     const lockedZ = (s*dx + c*dz)/scale
@@ -55,7 +55,7 @@ class Paw {
       this.startX = restX + limit(lockedX-restX, 16)
       this.startZ = restZ + limit(lockedZ-restZ, 17)
       this.swing = 0
-      this.height = moving ? 8+5*run + (front ? 1.5 : 0) : 3
+      this.height = moving ? 7+7*run + (front ? 1.5 : 0) + 2*Math.abs(turning)/8 : 3
       this.tracking = moving && crossing
       this.duration = moving ? (1-duty)/frequency : .15
       this.planted = false
@@ -79,7 +79,7 @@ class Paw {
       const angle = turning*lead
       const shiftX = Math.sin(angle)*restZ + (Math.cos(angle)-1)*restX
       const shiftZ = -Math.sin(angle)*restX + (Math.cos(angle)-1)*restZ
-      const landX = restX + limit(lateral*lead+shiftX, 7)
+      const landX = restX + limit(lateral*lead+shiftX, 5+2*Math.min(1,Math.abs(turning)/3))
       const landZ = restZ + limit(forward*lead+shiftZ, 14)
       const blend = this.swing<.15 || this.height===0 ? 1 : 1-Math.exp(-dt*30)
       this.targetX += (landX-this.targetX)*blend
@@ -88,7 +88,9 @@ class Paw {
       const tangent = this.swing*(1-this.swing)*(1-2*this.swing)
       this.x = this.startX + (this.targetX-this.startX)*t - limit(vx*this.duration,16)*tangent
       this.z = this.startZ + (this.targetZ-this.startZ)*t - limit(vz*this.duration,32)*tangent
-      this.lift = this.height * 16*(this.swing*(1-this.swing))**2
+      // Lift clear early, then reach out with the toes before contact.
+      const arc = this.swing + .27*this.swing*(1-this.swing)
+      this.lift = this.height * 16*(arc*(1-arc))**2
       if (this.swing === 1) {
         this.lift = 0
         this.groundX = rootX + scale*(c*this.x+s*this.z)

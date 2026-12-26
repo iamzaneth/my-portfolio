@@ -12,7 +12,7 @@ const pink = new Path2D('M-27 -14 Q-29 -31 -26 -31 L-14 -19Z')
 export function drawCat(c: CanvasRenderingContext2D, cat: Companion, lookX: number, lookY: number, effectsOnly = false) {
   const { time: t, stride, run, sit, sleep, progress: p, action } = cat
   const play = sin(PI * p)
-  const leap = action==='pounce' ? ramp(.26,.43,p)*(1-ramp(.54,.95,p)) : 0
+  const leap = cat.strike
   const happy = action === 'purr' ? play : 0
   const tumble = action === 'roll' ? play : 0
   const side = (1 - sit) * (1 - sleep)
@@ -152,8 +152,9 @@ export function drawCat(c: CanvasRenderingContext2D, cat: Companion, lookX: numb
     c.globalAlpha = 1-u
     c.strokeStyle = '#ffde93'
     c.beginPath()
-    c.ellipse(x,y,6+u*21,3+u*9,0,0,2*PI)
+    c.ellipse(x,y,7+u*36,3+u*13,0,0,2*PI)
     c.stroke()
+    c.globalAlpha = 1-ramp(.05,.36,u)
     for (let i=0;i<8;i++) {
       const a = i*PI/4
       line(x+9*cos(a),y+5*sin(a),x+12*cos(a),y+7*sin(a),x+15*cos(a),y+9*sin(a),'#ffecb4',2)

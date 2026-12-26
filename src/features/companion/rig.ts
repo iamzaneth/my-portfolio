@@ -29,8 +29,7 @@ export function poseOrbit(cat: Companion, lookX: number, lookY: number, mesh: Me
   const rise = ramp(.88,.946,fall)*(1-ramp(.946,1,fall))
   const dazed = ramp(.89,.928,fall)*(1-ramp(.97,1,fall))
   const play = sin(PI * progress)
-  const strike = action==='pounce' ? ramp(.26,.43,progress)*(1-ramp(.54,.95,progress)) : 0
-  const liftPaw = action==='pounce' ? ramp(0,.23,progress)*(1-ramp(.23,.43,progress)) : 0
+  const { strike, pawLift: liftPaw } = cat
   const meow = action==='meow' ? ramp(.05,.24,progress)*(1-ramp(.6,.86,progress)) : 0
   const love = action === 'purr' ? play : 0
   const tumble = action==='roll' ? 2*PI*ramp(.12,.87,progress)*cat.rollDirection : 0
@@ -38,11 +37,12 @@ export function poseOrbit(cat: Companion, lookX: number, lookY: number, mesh: Me
   const step = sin(stride)
   const bounce = gait * (2.6 + 3*run) * (step*step-.35)
   const camera = matrix(new Float32Array(16), quaternion(cameraTilt), 0,0,0)
-  const leap = cat.paw===0 ? 12*liftPaw : 0
+  const gather = cat.paw===0 ? liftPaw : 0
+  const leap = 8*gather
   const hop = whirl*(1+2*sin(PI*spin*3)**2) + 4*rise
-  const pivot = joint(camera,[0,30+leap-5*fallen-4*curl+hop-2*landing,0],
-    0,cat.yaw+.46*wobble,0)
-  const roll = 3.02*fallen + .14*landing - .12*rise + .24*wobble + .12*whirl
+  const heading = cat.yaw+.54*wobble - .84*gather*sin(cat.yaw)
+  const pivot = joint(camera,[0,30+leap-5*fallen-4*curl+hop-2*landing,0],0,heading,0)
+  const roll = 3.02*fallen + .14*landing - .12*rise + .24*wobble + .12*whirl + .11*liftPaw*cat.paw
   const root = joint(joint(pivot,[0,0,0],tumble+.09*whirl*cos(PI*6*spin),0,roll),[0,-30,0])
   const local = new Float32Array(16), world = new Float32Array(16)
   function shape(parent: Float32Array, [x,y,z]: Point, [w,h,d]: Point, color: number,
@@ -68,10 +68,10 @@ export function poseOrbit(cat: Companion, lookX: number, lookY: number, mesh: Me
   }
 
   const bound = run*sin(stride+.8)*4
-  const hipY = blend(35 - 22*sit - 3*crouch - 23*sleep + bounce - 3*liftPaw-3*whirl-4*coil-6*run+bound,32,curl)
-  const shoulderY = blend(37 - 2*sit - 4*crouch - 25*sleep + bounce + breath - 17*strike + 6*liftPaw-8*run-bound
+  const hipY = blend(35 - 22*sit - 3*crouch - 23*sleep + bounce - 4*liftPaw-12*gather-3*whirl-7*coil-6*run+bound,32,curl)
+  const shoulderY = blend(37 - 2*sit - 4*crouch - 25*sleep + bounce + breath - 15*strike + 3*liftPaw-8*run-bound
     -9*whirl-7*stagger-5*rise-7*coil,12,stretch)
-  const length = blend(15.5 + 4*run*cos(stride) - 7.5*sit+4.5*fallen,7,curl)
+  const length = blend(15.5 + 1.5*crouch + 4*run*cos(stride) - 7.5*sit+4.5*fallen+6*coil-7*gather,7,curl)
   const lean = clamp(cat.turning/5,-1,1)
   const hips: Point = [step*gait*1.6-lean*2,hipY,-length-4*sit]
   const shoulders: Point = [-step*gait*1.6+lean*2,blend(shoulderY,34,curl),length]
@@ -83,33 +83,46 @@ export function poseOrbit(cat: Companion, lookX: number, lookY: number, mesh: Me
     for (const front of [false,true]) {
       const paw = cat.feet.ready ? cat.feet.paws[(side>0 ? 2 : 0)+(front ? 1 : 0)] : null
       const swat = front && (cat.paw === side || cat.paw === 0)
-      const reach = swat ? strike : 0
       const anchor = front ? shoulders : hips
       const start: Point = [anchor[0]+side*9,anchor[1],anchor[2]]
       const foot: Point = [
-        (paw?.x ?? side*(9 + (front ? 0 : 5*sit))) + side*((swat ? 21*liftPaw : 0) - 6*reach),
-        5.8 + (paw?.lift ?? 0) + (swat ? 37*liftPaw : 0),
-        (paw?.z ?? (front ? 17 + sleep*15 : -16 + sit*18)) + (swat ? 15*liftPaw : 0),
+        paw?.x ?? side*(9 + (front ? 0 : 5*sit)),
+        5.8 + (paw?.lift ?? 0),
+        paw?.z ?? (front ? 17 + sleep*15 : -16 + sit*18),
       ]
       if (front) foot[2] = blend(foot[2],49,stretch)
-      foot[2] = blend(foot[2],43,reach)
+      if (swat && action==='pounce') {
+        // Open the paws to either side of the face, even in profile.
+        // The landing returns to the ground plane directly over the spot.
+        const spread = side*(cat.paw===0 ? 32 : 36)
+        const out = cos(heading)*spread - sin(heading)*17
+        const ahead = sin(heading)*spread + cos(heading)*17
+        foot[0] = blend(blend(foot[0],out,liftPaw),side*(cat.paw===0 ? 6 : 1),strike)
+        foot[1] = blend(blend(foot[1],54,liftPaw),5,strike)
+        foot[2] = blend(blend(foot[2],ahead,liftPaw),44,strike)
+      } else if (!front) {
+        foot[0] = blend(foot[0],side*8,gather)
+        foot[1] = blend(foot[1],13,gather)
+        foot[2] = blend(foot[2],-5,gather)
+      }
       foot[1] = blend(foot[1],17,curl)
       foot[2] = blend(foot[2],front ? 4 : -5,curl)
       if (action==='fall') {
         const kick = sin(fall*PI*11+side*1.8+(front?0:2))
         const push = sin(PI*spin*6+side*(front ? 1 : -1))
-        foot[0] = blend(foot[0],side*(17+3*push),whirl)
+        foot[0] = blend(foot[0],side*(18+4*push),whirl)
         foot[0] = blend(foot[0],side*10,fallen)
-        foot[1] = blend(foot[1],7+6*push,whirl)
+        foot[1] = blend(foot[1],8+6*push,whirl)
         foot[2] = blend(foot[2],(front?1:-1)*(19+7*sin(PI*spin*6)*side),whirl)
+        foot[2] += (front ? 13 : -13)*coil
         foot[1] += stagger*Math.max(0,side*wobble)*(front?10:6)
-        foot[1] = blend(foot[1],-3+2*side+2.5*kick+4*landing,fallen)
-        foot[2] = blend(foot[2],(front?1:-1)*(18+2*side)+2*kick,fallen)
+        foot[1] = blend(foot[1],-3+side+1.7*kick+4*landing,fallen)
+        foot[2] = blend(foot[2],(front?16:-16)-3*side+1.3*kick,fallen)
       }
       // Bend the elbows back and knees forward as the belly approaches the ground.
       const extension = Math.hypot(foot[1]-start[1],foot[2]-start[2])
       const bend = clamp(14-extension*.37,1.5,10)*(1-.6*fallen)
-      const knee: Point = [blend(start[0],foot[0],.48) + (front ? 0 : side*1.5), blend(start[1],foot[1],.48),
+      const knee: Point = [blend(start[0],foot[0],.48) + (front ? 0 : side*1.5), blend(start[1],foot[1],.48) - (swat ? 4*liftPaw : 0),
         blend(start[2],foot[2],.5) + (front ? -bend : bend)]
       limb(start,knee,front ? 7.05 : 7.65,front ? .12 : .21,3.5)
       limb(knee,foot,6.35,.055,1.65)
@@ -128,13 +141,15 @@ export function poseOrbit(cat: Companion, lookX: number, lookY: number, mesh: Me
   const neck = joint(root,[shoulders[0],shoulderY+5,length+4],.2)
   shape(neck,[0,0,0],[14,1.3,14.5],lavender,0,0,.35)
   shape(neck,[0,-2,14.8],[2,2.2,2],gold,0,0,.55)
+  // Let the head lead a change of direction and counterbalance the shoulders.
+  const bank = .028*breath + .04*gait*step - .12*lean - .15*cat.paw*liftPaw
   const head = joint(root,[shoulders[0],headY,length+10-9*sit+4*strike-5*curl+6*fallen],
-    blend(-.24 + lookY*(.28+.10*gait) + .27*strike - .36*meow + 1.2*curl + .13*stagger,.77,fallen),
-    blend(cat.glance + lookX*.19 - .45*sit*sin(cat.yaw) + .52*sleep + .12*wobble+.16*stagger,-.98,fallen),
-    .045*breath + .06*gait*step + .23*love*sin(4*PI*progress) - .10*sleep+.19*wobble-.24*fallen)
+    blend(-.20 + lookY*(.26+.08*gait) + .23*strike - .17*liftPaw - .36*meow + 1.2*curl + .19*stagger,.84,fallen),
+    blend(cat.glance + lookX*.16 + (.13*crouch-.5*sit-.46*liftPaw)*sin(heading) + .56*sleep + .22*wobble+.16*stagger,-1.06,fallen),
+    bank + .23*love*sin(4*PI*progress) - .05*sleep-.28*whirl+.25*wobble-.04*fallen)
   shape(head,[0,0,0],[22.1,20.8,19.3],coat,0,0,0,0,5)
   const blink = clamp((Math.abs(time%3.8 - 3.65)-.025)*14,0,1)
-  const open = (1-sleep)*(1-ramp(.15,.55,love))*(1-.94*stretch)*blend(blink,1,dizzy)*(1-.94*dazed)
+  const open = (1-sleep)*(1-ramp(.15,.55,love))*(1-.94*stretch)*blend(blink,1,action==='pounce'?1:dizzy)*(1-.94*dazed)
   for (const side of [-1,1]) {
     const twitch = .22*Math.max(0,sin(3*time+side))**18
     const ear = joint(head,[side*11.5,17-4*fallen,0],-.1+.31*fallen,0,-side*(.07 + twitch + .4*sleep))

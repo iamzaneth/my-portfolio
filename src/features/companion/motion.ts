@@ -82,6 +82,18 @@ export class Companion {
     return this.action==='roll' ? ramp(0,.19,this.progress)*(1-ramp(.8,1,this.progress)) : 0
   }
 
+  get pawLift() {
+    if (this.action!=='pounce') return 0
+    const p = this.progress
+    return ramp(0,.18,p)*(1-ramp(.29,.43,p))
+  }
+
+  get strike() {
+    if (this.action!=='pounce') return 0
+    const p = this.progress
+    return ramp(.29,.415,p)*(1-ramp(.51,.81,p))
+  }
+
   get fallen() {
     return this.action==='fall' ? ramp(.591,.655,this.progress)*(1-ramp(.876,.965,this.progress)) : 0
   }
