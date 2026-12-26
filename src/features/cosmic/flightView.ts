@@ -1,4 +1,4 @@
-import { voyagePosition } from '@/features/chapters/flightPath'
+import { voyagePosition } from '../chapters/flightPath.ts'
 
 export function flightView(position: number, width: number, height: number, compact: boolean) {
   const world = voyagePosition(position)
@@ -7,6 +7,7 @@ export function flightView(position: number, width: number, height: number, comp
     x: world.x * distance,
     y: world.y * distance,
     z: world.z * distance,
+    travelScale: distance,
     centerX: width * .52,
     centerY: height * .47,
     width, height,

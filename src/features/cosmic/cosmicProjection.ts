@@ -26,19 +26,35 @@ function smooth(from: number, to: number, value: number) {
   return t * t * (3 - 2 * t)
 }
 
-// Native scroll can start before the first chapter transition. Give the
-// foreground some parallax there without moving it on tall reading pages.
-export function planetRoute(position: number, reading: number) {
-  const travel = position + unit(reading) * .65 * unit(1 - position)
-  const flyby = unit((travel - 1) / 2)
+// World-space centres along the starfield's flight path. 'size' is the
+// distance at which the projected disc matches its authored CSS diameter.
+// 'haze' controls visibility at a distance, never the direction of motion.
+export const planets = [
+  { name: 'arrival-horizon', x: 1.28, y: 1.30, z: 4.49, size: 1.32, haze: 2.8, near: .17, light: .87 },
+  { name: 'passing-crescent', x: -.94, y: .14, z: 3, size: 1.08, haze: 2.62, near: .61, light: .72 },
+  { name: 'ringed-world', x: 1.36, y: -.92, z: 2.12, size: 2.12, haze: 4, near: 1.02, light: 1 },
+  { name: 'departure-horizon', x: -.052, y: .988, z: 1.3, size: 1.3, haze: 3, near: .88, light: 1 },
+] as const
+
+export function projectPlanet(planet: typeof planets[number], view: FlightView) {
+  // Compress foreground distances along with the shorter mobile route.
+  // The distant gas clouds and constellations still move more slowly there.
+  const depth = planet.z * view.travelScale - view.z
+  const distance = depth / view.travelScale
+  if (distance <= planet.near || distance >= planet.haze) return null
+  const approach = 1 - smooth(planet.haze - 1.36, planet.haze, distance)
+  const exit = smooth(planet.near, Math.min(planet.z, planet.near + .48), distance)
+  // On a portrait screen the text uses most of the width. Frame the moons
+  // farther out and keep the glow away from the centre column.
+  const portrait = 1 - smooth(.52, 1.35, view.width / view.height)
+  const ring = planet.name === 'ringed-world'
+  const arrival = planet.name === 'arrival-horizon'
+  const x = planet.x + portrait * (ring ? .23 : arrival ? .25 : 0)
+  const y = planet.y + portrait * (ring ? -.31 : arrival ? .24 : 0)
   return {
-    ascent: 1 - (1 - unit(travel / 1.55)) ** 2,
-    // Dim the rim before About's text crosses it, then let it trail away.
-    daylight: (1 - .76 * smooth(0, .31, travel)) * (1 - smooth(.04, 1.46, travel)),
-    moon: unit(travel / 1.55),
-    moonlight: 1 - smooth(.27, 1.35, travel),
-    flyby,
-    crescent: smooth(1, 1.9, travel) * (1 - smooth(2.04, 3, travel)),
-    arrival: smooth(2.75, 4, travel),
+    x: view.centerX + (x * view.travelScale - view.x) * view.width * .5 / depth,
+    y: view.centerY + (y * view.travelScale - view.y) * view.height * .5 / depth,
+    scale: planet.size / distance,
+    opacity: planet.light * approach * exit * (planet.name === 'departure-horizon' ? 1 : 1 - .45 * portrait),
   }
 }

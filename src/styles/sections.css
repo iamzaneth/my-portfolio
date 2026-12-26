@@ -11,7 +11,7 @@ main > .hero {
 .hero-actions { display: flex; justify-content: center; flex-wrap: wrap; gap: 13px; margin-top: clamp(21px, 3.8svh, 40px); }
 .hero-actions .button { border-radius: 40px; padding-inline: 22px; }
 .hero-actions .primary-button { background: linear-gradient(110deg,#a0d4ff,#b7adff); box-shadow: 0 4px 28px #7a91ff2e; }
-.hero-bottom { display: flex; justify-content: space-between; align-items: end; padding-bottom: 8px; height: var(--ground); }
+.hero-bottom { display: flex; justify-content: space-between; align-items: end; padding-bottom: 8px; height: clamp(86px, 15svh, 185px); }
 .hero-bottom a { color: #d0d9f7; text-shadow: 0 1px 5px #070b1e; }
 @media (max-width: 767px) {
   .hero h1 { font-size: 10.9vw; margin-block: 19px 12px; }
@@ -83,7 +83,7 @@ main > .contact-section { align-content: stretch; padding-bottom: 0; }
 .contact-links a:hover { color: var(--cyan); }
 .contact-meta { display: flex; flex-wrap: wrap; justify-content: center; gap: 4px 16px; color: var(--muted); font-size: 12px; }
 .contact-meta p { display: inline-flex; align-items: center; gap: 7px; }
-.footer { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 3px 19px; border-top: 1px solid var(--line); padding-block: 12px; font-size: 12px; color: var(--muted); }
+.footer { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 3px 19px; border-top: 1px solid transparent; border-image: linear-gradient(90deg, var(--line) 38%, transparent 77%) 1; padding-block: 12px; font-size: 12px; color: var(--muted); }
 .footer-brand { display: inline-flex; align-items: center; gap: 8px; min-height: 44px; color: var(--text); font-weight: 850; letter-spacing: .12em; }
 .footer-brand .brand-logo { height: 28px; }
 .back-top { margin-left: auto; }

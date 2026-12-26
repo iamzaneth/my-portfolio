@@ -4,7 +4,7 @@ import type { ChapterMotion, ChapterMotionSource } from '@/features/chapters/cha
 import { createStarfield } from './perspectiveStars'
 import { flightView, type FlightView } from './flightView'
 import { figures } from './constellations'
-import { planetRoute } from './cosmicProjection'
+import { planets, projectPlanet } from './cosmicProjection'
 import './cosmic.css'
 
 // Landmarks share the starfield's coordinates. A near landmark can leave
@@ -63,41 +63,55 @@ export default function CosmicBackground({ motion }: { motion: ChapterMotionSour
   useEffect(() => {
     const element = sky.current!
     const art = canvas.current!
-    const planets = element.querySelector<HTMLElement>('.cosmic-planets')!
+    const bodies = planets.map(planet => ({ planet, body: element.querySelector<HTMLElement>('.' + planet.name)! }))
     const lighting = Array.from(element.querySelectorAll<HTMLElement>('.cosmic-atmosphere'))
     const groups = Array.from(element.querySelectorAll<SVGGElement>('.cosmic-landmark'))
     const starfield = createStarfield(art, () => { previous = undefined; render(motion.current) })
     const coarse = matchMedia('(pointer: coarse)')
     const narrow = matchMedia('(max-width: 1023px)')
+    const reduced = matchMedia('(prefers-reduced-motion: reduce)')
     let width = 0
     let height = 0
     let compact = false
     let previous: ChapterMotion | undefined
 
+    function projectBodies(view: FlightView, light: number) {
+      for (const { planet, body } of bodies) {
+        const p = projectPlanet(planet, view)
+        // Stop rendering off-route objects, including any orbiting satellites.
+        if (!p || p.opacity * light < .001) {
+          if (!body.hidden) body.hidden = true
+          continue
+        }
+        if (body.hidden) body.hidden = false
+        body.style.opacity = (p.opacity * light).toFixed(4)
+        body.style.transform = `translate3d(${p.x.toFixed(2)}px,${p.y.toFixed(2)}px,0) translate(-50%,-50%) scale(${p.scale.toFixed(5)})`
+      }
+    }
+
     function render(sample: ChapterMotion) {
       if (!width || !height) return
       const { position, reading, velocity } = sample
-      if (position !== previous?.position || reading !== previous?.reading) {
-        const route = planetRoute(position, reading)
-        for (const [key, value] of Object.entries(route)) {
-          planets.style.setProperty('--' + key, value.toFixed(5))
-        }
-      }
       if (position !== previous?.position) {
         lighting.forEach((layer, index) => {
           const weight = Math.max(0, 1 - Math.abs(index - position))
           if (weight || layer.style.opacity !== '0') layer.style.opacity = String(weight)
         })
-        const view = flightView(position, width, height, compact)
+        const view = flightView(reduced.matches ? 0 : position, width, height, compact)
+        projectBodies(view, reduced.matches ? fade(1 - position) : 1)
+        if (previous && reduced.matches) {
+          previous = sample
+          return
+        }
         element.style.setProperty('--voyage-x', `${-view.x * width * .28}px`)
         element.style.setProperty('--voyage-y', `${-view.y * height * .32}px`)
         element.style.setProperty('--voyage-depth', String(view.z))
         projectLandmarks(groups, view, compact)
-        starfield.draw(view, velocity)
-      } else if (previous.velocity !== velocity) {
+        starfield.draw(view, reduced.matches ? 0 : velocity)
+      } else if (!reduced.matches && previous.velocity !== velocity) {
         starfield.draw(flightView(position, width, height, compact), velocity)
       }
-      if (reading !== previous?.reading) element.style.setProperty('--space-reading', String(reading))
+      if (reading !== previous?.reading) element.style.setProperty('--space-reading', String(reduced.matches ? 0 : reading))
       previous = sample
     }
 
@@ -115,12 +129,14 @@ export default function CosmicBackground({ motion }: { motion: ChapterMotionSour
     if (observer) observer.observe(art)
     else window.addEventListener('resize', refresh)
     coarse.addEventListener('change', refresh)
+    reduced.addEventListener('change', refresh)
     return () => {
       unsubscribe()
       starfield.dispose()
       observer?.disconnect()
       window.removeEventListener('resize', refresh)
       coarse.removeEventListener('change', refresh)
+      reduced.removeEventListener('change', refresh)
     }
   }, [motion])
 
@@ -139,11 +155,9 @@ export default function CosmicBackground({ motion }: { motion: ChapterMotionSour
       </g>)}
     </svg>
     <div className="cosmic-planets">
-      <div className="launch-glow" />
-      <div className="ringed-world"><i /></div>
-      <div className="departure-horizon" />
-      <div className="passing-crescent" />
-      <div className="arrival-horizon" />
+      {planets.map(({ name }) => <div key={name} className={name}>
+        {name === 'ringed-world' && <><i /><span /></>}
+      </div>)}
     </div>
     <div className="cosmic-meteors"><i /><i /></div>
   </div>

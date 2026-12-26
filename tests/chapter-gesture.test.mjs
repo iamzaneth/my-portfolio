@@ -1,7 +1,24 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
 import { WheelGesture, wheelPixels } from '../src/features/chapters/gestureModel.ts'
-import { voyagePosition, travelProgress, travelVelocity } from '../src/features/chapters/flightPath.ts'
+import { scrollProgress, voyagePosition, travelProgress, travelVelocity } from '../src/features/chapters/flightPath.ts'
+
+test('native travel starts with the first scroll and never stalls while reading', () => {
+  for (const length of [698, 768, 1150, 3200]) {
+    let previous = scrollProgress(0, length, 768)
+    assert.equal(previous, 0)
+    for (let pixel = 1; pixel <= length; pixel++) {
+      const p = scrollProgress(pixel, length, 768)
+      assert.ok(p > previous && p - previous < .003)
+      previous = p
+    }
+    assert.equal(previous, 1)
+  }
+  assert.equal(scrollProgress(349, 698, 768), .5)
+  assert.ok(scrollProgress(1600, 3200, 768) < .15)
+  assert.equal(scrollProgress(-8, 1000, 768), 0)
+  assert.equal(scrollProgress(1010, 1000, 768), 1)
+})
 
 test('normalizes pixel, line, and page deltas', () => {
   assert.equal(wheelPixels(2, 0, 650), 2)
