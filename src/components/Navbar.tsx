@@ -1,9 +1,9 @@
 import { useEffect, useRef, useState } from 'react'
-import { ArrowUpRight, Menu, X } from 'lucide-react'
+import { ArrowUpRight, Cat, Menu, X } from 'lucide-react'
 import { chapterNumber, chapters, type ChapterId } from '@/features/chapters/chapters'
 import { profile } from '@/data/profile'
 
-export default function Navbar({ active }: { active: ChapterId }) {
+export default function Navbar({ active, companion, onToggle }: { active: ChapterId, companion: boolean, onToggle: () => void }) {
   const [open, setOpen] = useState(false)
   const header = useRef<HTMLElement>(null)
   const toggle = useRef<HTMLButtonElement>(null)
@@ -40,6 +40,10 @@ export default function Navbar({ active }: { active: ChapterId }) {
           {chapters.map(({ id, label }) => <a key={id} href={'#' + id} aria-current={active === id ? 'location' : undefined}>{label}</a>)}
         </nav>
         <span className="nav-mobile-progress" aria-hidden="true">{chapterNumber(index)} / {chapterNumber(chapters.length - 1)}</span>
+        <button type="button" className="orbit-switch" aria-pressed={companion} onClick={onToggle}
+          aria-label="Orbit the cat" title={companion ? 'Hide Orbit the cat' : 'Show Orbit the cat'}>
+          <Cat size={18} aria-hidden="true" /><span>Orbit</span><i aria-hidden="true" />
+        </button>
         <button ref={toggle} className="menu-toggle icon-button" type="button" aria-expanded={open}
           aria-controls="mobile-navigation" aria-label={open ? 'Close navigation' : 'Open navigation'}
           onClick={() => setOpen(value => !value)}>{open ? <X size={22} /> : <Menu size={22} />}</button>

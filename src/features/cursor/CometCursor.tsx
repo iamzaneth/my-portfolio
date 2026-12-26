@@ -15,7 +15,7 @@ export default function CometCursor() {
     const head = root.querySelector<HTMLElement>('.comet-head')!
     const segments = Array.from(root.querySelectorAll<HTMLElement>('.comet-segment'))
     const sparkles = Array.from(root.querySelectorAll<HTMLElement>('.comet-sparkle'))
-    const capability = matchMedia('(hover: hover) and (pointer: fine)')
+    const capability = matchMedia('(hover: hover) and (pointer: fine) and (prefers-reduced-motion: no-preference)')
     const points = Array.from({ length: trailSize + 1 }, () => ({ x: 0, y: 0, at: 0 }))
     const bursts: (Animation | undefined)[] = []
     let next = 0

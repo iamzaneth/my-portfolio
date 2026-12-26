@@ -18,10 +18,10 @@ main > section > .chapter-body { min-width: 0; }
 }
 
 :is(.site-header, .cosmic-background) { animation: atmosphere-in 620ms var(--ease-out) both; }
-main > section > :is(.chapter-body, .hero-grid, .hero-bottom) {
+main > section > :is(.chapter-body, .hero-intro, .hero-bottom) {
   transition: opacity 300ms var(--ease-out);
 }
-main > section[data-departing] > :is(.chapter-body, .hero-grid, .hero-bottom) { opacity: .74; }
+main > section[data-departing] > :is(.chapter-body, .hero-intro, .hero-bottom) { opacity: .74; }
 
 [data-arriving] {
   animation: var(--arrival, chapter-arrive) var(--arrival-duration, 380ms) var(--ease-out) var(--arrival-delay, 0ms) backwards;
@@ -38,11 +38,11 @@ main > section[data-departing] > :is(.chapter-body, .hero-grid, .hero-bottom) { 
 [data-featured=false]:nth-child(n+4) { --arrival-delay: 225ms; }
 .identity-footer { --arrival-delay: 145ms; }
 .identity-reveal { --arrival: identity-arrive; --arrival-duration: 440ms; }
-:is(.launch-orbits, .astronaut-reveal, .scanner-connectors, .scanner-rings, .capability-links, .contact-rings) {
+:is(.scanner-connectors, .scanner-rings, .capability-links, .contact-rings) {
   --arrival: detail-arrive;
   --arrival-duration: 310ms;
 }
-:is(.launch-orbits, .astronaut-reveal, .contact-rings) { --arrival-delay: 35ms; }
+:is(.contact-rings) { --arrival-delay: 35ms; }
 .capability-links { --arrival-delay: 230ms; }
 .hero[data-returning] [data-arriving] { --arrival: hero-return; --arrival-duration: 220ms; --arrival-delay: 0ms; }
 

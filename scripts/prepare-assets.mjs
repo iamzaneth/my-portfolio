@@ -1,8 +1,7 @@
 import sharp from 'sharp'
 import { mkdir, copyFile, readFile, writeFile } from 'node:fs/promises'
 
-// Build the native astronaut atlas alongside the other local assets.
-await import('./build-cat-atlas.mjs')
+await import('./build-horizon.mjs')
 await import('./build-cosmos.mjs')
 
 // A portrait derivative preserves the original composition for the larger ID.
@@ -17,4 +16,4 @@ for (const pkg of ['@fontsource-variable/manrope', '@fontsource/ibm-plex-mono'])
   const license = await readFile(`node_modules/${pkg}/LICENSE`, 'utf8')
   await writeFile(`public/fonts/${pkg.includes('manrope') ? 'MANROPE' : 'IBM-PLEX-MONO'}-LICENSE.txt`, license)
 }
-console.log('Local fonts, optimized avatar, and mascot assets prepared.')
+console.log('Local fonts, optimized avatar, and cosmic assets prepared.')
