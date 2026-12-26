@@ -1,7 +1,7 @@
 import { useEffect, useRef } from 'react'
 import { drawCat } from './draw'
 import { clamp, Companion } from './motion'
-import { PointerTracker } from './pursuit'
+import { exitTarget, PointerTracker } from './pursuit'
 import './orbit.css'
 
 const size = 252
@@ -34,6 +34,7 @@ export default function OrbitCat() {
     let pressAt: { x: number, y: number, time: number } | null = null
     let wakingAt: { x: number, y: number } | null = null
     let chasingMouse = false
+    let exiting = false
     const interactive = 'a,button,input,select,textarea,dialog,[role="button"],[contenteditable]'
 
     function hide() {
@@ -41,7 +42,7 @@ export default function OrbitCat() {
       clearTimeout(restTimer)
       frame = last = touchUntil = restTimer = 0
       pointer = null
-      chasingMouse = false
+      chasingMouse = exiting = false
       canvas.hidden = true
       overContent = undefined
       tracker.reset()
@@ -91,10 +92,16 @@ export default function OrbitCat() {
       canvas.hidden = false
       if (pressAt && now-pressAt.time>570 && !laser.dataset.yarn && !cat.action) cat.play('loading')
       if (laser.dataset.yarn && !cat.action) cat.play('stretch')
-      const goal = tracker.follow(cat,pointer,dt,innerWidth,innerHeight,chasingMouse)
+      const goal = exiting
+        ? exitTarget(cat,pointer,innerWidth,innerHeight,size)
+        : tracker.follow(cat,pointer,dt,innerWidth,innerHeight,chasingMouse)
       cat.step(dt,goal.x,goal.y,pointerScale(),goal.heading,goal.backing)
       if (Math.abs(Math.sin(cat.yaw))>.14) cat.facing = Math.sign(Math.sin(cat.yaw))
       const px = cat.x, py = cat.y
+      if (exiting && (px+size/2<=0 || px-size/2>=innerWidth || py+size-baseline<=0 || py-baseline>=innerHeight)) {
+        hide()
+        return
+      }
       const lookX = Math.sin(goal.heading-cat.yaw)
       const lookY = clamp(1-Math.hypot(pointer.x-px,pointer.y-py)/135,0,1)*(1-cat.sit*.85)
       canvas.style.transform = 'translate3d(' + (px - size/2) + 'px,' + (py - baseline) + 'px,0)'
@@ -116,11 +123,12 @@ export default function OrbitCat() {
     function target(event: PointerEvent) {
       if (modal || reduced.matches || document.documentElement.hasAttribute('data-entry-loading')) return false
       const next = { x: event.clientX, y: event.clientY }
-      if (!pointer) {
-        cat = tracker.start(next,pointerScale(),innerWidth,innerHeight)
+      if (!pointer || exiting) {
+        const mouse = event.pointerType==='mouse'
+        cat = tracker.start(next,pointerScale(),innerWidth,innerHeight,mouse,exiting && mouse ? cat : undefined)
+        exiting = false
         void prepareRenderer()
-      }
-      if (pointer && cat.sleep>.5 && !cat.action && event.type==='pointermove') {
+      } else if (cat.sleep>.5 && !cat.action && event.type==='pointermove') {
         wakingAt ??= pointer
         const distance = Math.hypot(next.x-wakingAt.x,next.y-wakingAt.y)
         if (distance<5) return false
@@ -190,14 +198,22 @@ export default function OrbitCat() {
       delete laser.dataset.yarn
     }
     function meow(event: MouseEvent | KeyboardEvent) {
-      if (modal || reduced.matches || !pointer) return
+      if (modal || reduced.matches || !pointer || exiting) return
       if (event instanceof KeyboardEvent && !/Volume(Up|Down|Mute)$/.test(event.key || event.code)) return
       if (event instanceof MouseEvent && (event.target as Element).closest(interactive)) return
       cat.play('meow')
       schedule()
     }
     function leave(event: PointerEvent) {
-      if (event.pointerType === 'mouse') hide()
+      if (event.pointerType !== 'mouse' || !pointer || exiting || touchUntil) return
+      exiting = true
+      laser.hidden = true
+      delete canvas.dataset.pointing
+      release()
+      wakingAt = null
+      cat.action = null
+      cat.progress = 0
+      schedule()
     }
     window.addEventListener('scroll', measure, options)
     window.addEventListener('resize', measure, options)
@@ -223,7 +239,7 @@ export default function OrbitCat() {
       renderer = undefined
       schedule()
     }, options)
-    window.addEventListener('blur', hide, options)
+    window.addEventListener('blur', () => { if (!exiting) hide() }, options)
     document.documentElement.addEventListener('pointerleave', leave, options)
     document.addEventListener('visibilitychange', hide, options)
     reduced.addEventListener('change', hide, options)

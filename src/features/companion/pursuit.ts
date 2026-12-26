@@ -2,10 +2,50 @@ import { depthScale, groundOffset } from './footwork.ts'
 import { chaseTarget, clamp, Companion, ramp, sprintSpeed } from './motion.ts'
 
 type Point = { x: number, y: number }
+type Edge = Point & { dx: number, dy: number }
+type Entry = Edge & { headroom: number }
 type Circle = Point & { radius: number }
 type Sample = Point & { floor: Point, following: boolean }
 const distance = (a: Point, b: Point) => Math.hypot(a.x-b.x,a.y-b.y)
 const shortest = (angle: number) => Math.atan2(Math.sin(angle),Math.cos(angle))
+const earClearance = 78
+
+// Point on the nearest edge and its inward normal in screen coordinates.
+function viewportEdge({ x,y }: Point, width: number, height: number): Edge {
+  const inset = Math.min(x,width-x,y,height-y)
+  if (inset===y) return { x, y:0, dx:0, dy:1 }
+  if (inset===height-y) return { x, y:height, dx:0, dy:-1 }
+  if (inset===x) return { x:0, y, dx:1, dy:0 }
+  return { x:width, y, dx:-1, dy:0 }
+}
+
+function entryPosition({ x,y }: Point, edge: Entry, scale: number) {
+  return {
+    x:x-edge.dx*42*scale,
+    y:y+(groundOffset-18*edge.dy)*scale+edge.headroom,
+  }
+}
+
+function entryTarget(cat: Companion, point: Point, edge: Entry, width: number, height: number) {
+  // On a quick return, close the remaining gap before turning in place.
+  const ahead = (point.x-cat.x)*edge.dx+(point.y-cat.y)*edge.dy
+  if (ahead < -50*cat.scale) return { ...chaseTarget(cat,point.x,point.y,width,height), backing:false }
+  const heading = Math.atan2(edge.dx,edge.dy)
+  const { x:tx, y:ty } = entryPosition(point,edge,cat.scale)
+  const forward = (tx-cat.x)*edge.dx+(ty-cat.y)*edge.dy
+  if (forward<0 || Math.cos(heading-cat.yaw)<0) return { x:cat.x, y:cat.y, heading, backing:false }
+  return { x:tx, y:ty, heading, backing:false }
+}
+
+export function exitTarget(cat: Companion, point: Point, width: number, height: number, clearance: number) {
+  const edge = viewportEdge(point,width,height)
+  // Aim through the last spot before extending the chase beyond the canvas.
+  // A diagonal sprint shouldn't cut the corner and exit far from the mouse.
+  const offset = edge.dx ? cat.y-edge.y : cat.x-edge.x
+  const beyond = clearance*(1-ramp(0,32,Math.abs(offset)))
+  const x = edge.x-edge.dx*beyond, y = edge.y-edge.dy*beyond
+  return { x, y, heading:Math.atan2(x-cat.x,(y-cat.y)/depthScale), backing:false }
+}
 
 // A small loop over the forepaws calls for sidesteps. Pivot only if the
 // mouse actually sweeps around the footprint at the start of the arc.
@@ -45,6 +85,7 @@ function aroundFeet(samples: Sample[]): Circle | undefined {
 
 export class PointerTracker {
   private samples: Sample[] = []
+  private entry?: Entry
   private pivot?: Circle
   private previous?: Point
   private stillAt?: Point
@@ -62,13 +103,27 @@ export class PointerTracker {
   private rollReady = true
   private lastRoll = -Infinity
 
-  start(point: Point, scale: number, width: number, height: number) {
+  start(point: Point, scale: number, width: number, height: number, mouse = true, current?: Companion) {
     this.reset()
-    // At the top edge the cat walks into view from above the cursor.
-    // Elsewhere start beside the spot with the front paws within reach.
+    const edge = viewportEdge(point,width,height)
+    if (mouse && distance(point,edge)<100*scale && (!current || distance(current,edge)<180)) {
+      // The model's origin is at its feet. Leave room for the ears below the window.
+      this.entry = { ...edge, headroom:edge.dy<0 && !current ? earClearance*scale : 0 }
+    }
+    // A quick return interrupts the exit where the cat actually is.
+    if (current) return current
     const cat = new Companion()
     cat.scale = scale
     cat.sit = 0
+    if (this.entry) {
+      cat.yaw = Math.atan2(edge.dx,edge.dy)
+      // Measure the first step from the actual sample, even across a scrollbar.
+      const start = entryPosition(point,this.entry,scale)
+      cat.x = start.x-edge.dx*groundOffset*scale
+      cat.y = start.y-edge.dy*groundOffset*scale
+      return cat
+    }
+    // Away from the edges start beside the spot with the paws within reach.
     const fromTop = point.y<100*scale
     cat.yaw = fromTop ? 0 : Math.atan2(point.x-width/2, width*.10)
     cat.x = point.x-42*scale*Math.sin(cat.yaw)
@@ -82,6 +137,7 @@ export class PointerTracker {
 
   reset() {
     this.samples.length = 0
+    this.entry = undefined
     this.pivot = this.previous = this.stillAt = undefined
     this.turnAway = this.bearing = this.settleYaw = undefined
     this.vx = this.vy = this.reverse = this.quiet = this.approach = 0
@@ -144,6 +200,27 @@ export class PointerTracker {
       this.turnAway = this.bearing = undefined
       this.approach = 0
       this.reverse = 0
+    }
+    // Until the mouse clears the edge, the usual viewport limits can put
+    // the paws ahead of it. Hold the inward heading through those first steps.
+    if (this.entry) {
+      const edge = this.entry
+      const inward = this.vx*edge.dx+this.vy*edge.dy
+      // Ease the feet up to the spot at walking pace once the ears appear.
+      // Never turn the extra height of the model into an initial sprint.
+      if (edge.headroom>0) {
+        const progress = ramp(18,125,(edge.y-y)/cat.scale)
+        const remaining = earClearance*cat.scale*(1-progress)
+        const catchUp = Math.max(110-speed,speed*.15)
+        edge.headroom -= clamp(edge.headroom-remaining,0,catchUp*dt)
+      }
+      const entering = distance(point,edge)<125*cat.scale || (edge.headroom>0 && inward>0 && speed<285)
+      if ((!cat.action || cat.action==='wake') && inward>=-48 && entering) {
+        const goal = entryTarget(cat,point,edge,width,height)
+        this.bearing = goal.heading
+        return goal
+      }
+      this.entry = undefined
     }
     if (cat.action==='roll') {
       const goal = chaseTarget(cat,x,y,width,height)
