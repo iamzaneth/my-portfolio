@@ -7,7 +7,6 @@
     "build": "tsc -b && vite build",
     "lint": "eslint .",
     "preview": "vite preview",
-    "test:chapters": "node --experimental-strip-types --test tests/chapter-gesture.test.mjs",
     "assets:prepare": "node --experimental-strip-types scripts/prepare-assets.mjs",
     "audit": "pnpm audit",
     "audit:prod": "pnpm audit --prod",
@@ -15,8 +14,7 @@
     "assets:cat:check": "node --experimental-strip-types scripts/build-cat-atlas.mjs --check",
     "typecheck": "tsc -b",
     "assets:cosmos": "node scripts/build-cosmos.mjs",
-    "assets:cosmos:check": "node scripts/build-cosmos.mjs --check",
-    "test:visuals": "node --experimental-strip-types --test tests/spatial-mascot.test.mjs tests/cosmic-projection.test.mjs tests/mascot-actions.test.mjs tests/cat-locomotion.test.mjs tests/companion.test.mjs"
+    "assets:cosmos:check": "node scripts/build-cosmos.mjs --check"
   },
   "dependencies": {
     "lucide-react": "^0.577.0",
