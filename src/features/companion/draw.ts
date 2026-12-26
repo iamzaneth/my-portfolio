@@ -60,7 +60,7 @@ export function drawCat(c: CanvasRenderingContext2D, cat: Companion, lookX: numb
     c.save()
     c.scale(cat.facing, 1)
     c.translate(0, -32 - 16 * tumble)
-    if (tumble) c.rotate(2 * PI * p * p * (3 - 2 * p))
+    if (tumble) c.rotate(cat.somersault)
     if (cat.fallen) c.rotate(cat.fallen*PI)
     if (cat.spin) c.scale(cos(4*PI*cat.spin),1)
     c.translate(0, 32)
@@ -79,14 +79,14 @@ export function drawCat(c: CanvasRenderingContext2D, cat: Companion, lookX: numb
       }
     }
 
-    const shoulder = 14 * side
-    const bodyY = -24 + bob + 9 * sleep + 6*cat.stretch
+    const shoulder = 14 * side * (1-.55*cat.curl)
+    const bodyY = -24 + bob*(1-cat.curl) + 9 * sleep + 6*cat.stretch
     function leg(front: boolean, far: boolean) {
       const phase = stride + (far ? PI : 0) + (front ? 0 : PI * .78)
       const hip = (front ? shoulder : -15) + (far ? 1 : -1) * (front ? 8 : 4) * sit
       const paw = front && (cat.paw===0 || (cat.paw===1)===far) ? leap : 0
-      const x = hip + cos(phase) * (7+7*run)*cat.gait - paw * hip + (front ? 20*cat.stretch : 0)
-      const y = -6 - Math.max(0, sin(phase)) * cat.gait * 12 + paw * 16
+      const x = (hip + cos(phase) * (7+7*run)*cat.gait - paw * hip + (front ? 20*cat.stretch : 0))*(1-.55*cat.curl)
+      const y = -6 - Math.max(0, sin(phase)) * cat.gait * 12 + paw * 16 - 10*cat.curl
       const fur = far ? '#222149' : '#353372'
       line(hip, bodyY, hip + (front ? -4 : 6), y - 7, x, y, lavender, 15)
       line(hip, bodyY, hip + (front ? -4 : 6), y - 7, x, y, fur, 12)
@@ -103,7 +103,7 @@ export function drawCat(c: CanvasRenderingContext2D, cat: Companion, lookX: numb
     leg(true, false)
 
     // The head leads each turn, with an independent eye line and ear twitch.
-    c.translate(shoulder + 2 * leap, -51 + bob + 7 * side + 26 * sleep + 19*cat.stretch)
+    c.translate(shoulder + 2 * leap, -51 + bob + 7 * side + 26 * sleep + 19*cat.stretch + 12*cat.curl)
     c.rotate(.05 * breath + .23 * happy * sin(p * 4 * PI) - .19 * sleep - .12 * leap)
     oval(0, 20, 18, 5.5, '#7677ec', '#a8dfff')
     const fur = c.createRadialGradient(-8, -14, 2, 0, 0, 33)
@@ -125,7 +125,7 @@ export function drawCat(c: CanvasRenderingContext2D, cat: Companion, lookX: numb
     const blink = t % 3.9 > 3.74
     for (const sign of [-1, 1]) {
       const x = 13 * sign
-      if (sleep > .38 || happy > .22 || blink) {
+      if (sleep > .38 || happy > .22 || cat.curl > .6 || blink) {
         line(x - 6, 3, x, happy > .22 ? -4 : 10, x + 6, 3, '#aeebff', 2.4)
       } else {
         oval(x, 2, 7.6, 8.4, '#77edff', '#151733')

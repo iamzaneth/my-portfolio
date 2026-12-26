@@ -45,7 +45,7 @@ export class Tail {
     this.middle.advance(this.base.angle+.09*sin(time*3.4)+.14*flick,19,dt)
     this.tip.advance(this.middle.angle+.32*flick+.28*play,16,dt)
     this.pitch.advance(1.16 - .23*gait - .81*run + .14*this.back + .22*play-.76*cat.pawLift,18,dt)
-    this.tuck.advance(cat.curl,18,dt)
+    this.tuck.advance(cat.curl,action==='roll' ? 20 : 18,dt)
   }
 
   pose(cat: Companion, hips: Point, whirl: number, stagger: number) {
@@ -83,8 +83,9 @@ export class Tail {
       // Sweep around the flank before tucking under the belly. Opposing
       // directions would otherwise cancel and flip the links mid-roll.
       dx = mix(dx,.28*cos(PI*u),curl) + .45*sin(PI*curl)
-      dy = mix(dy,-cos(u*PI),curl)
-      dz = mix(dz,sin(u*PI),curl)
+      const wrap = u*PI-.6
+      dy = mix(dy,-cos(wrap),curl)
+      dz = mix(dz,sin(wrap),curl)
       // Trail the hips through a fast spin and gradually straighten on exit.
       const arc = mix(.52,.43-2.17*u + .28*sin(PI*spin*6-u*3),extended)
       dx = mix(dx,sin(arc),whirl)

@@ -30,13 +30,14 @@ export default function OrbitCat() {
     let overContent: boolean | undefined
     let pressAt: { x: number, y: number, time: number } | null = null
     let wakingAt: { x: number, y: number } | null = null
-    let lastWheel = -Infinity
+    let chasingMouse = false
     const interactive = 'a,button,input,select,textarea,dialog,[role="button"],[contenteditable]'
 
     function hide() {
       cancelAnimationFrame(frame)
       frame = last = touchUntil = 0
       pointer = null
+      chasingMouse = false
       canvas.hidden = true
       overContent = undefined
       tracker.reset()
@@ -79,8 +80,7 @@ export default function OrbitCat() {
       canvas.hidden = false
       if (pressAt && now-pressAt.time>570 && !laser.dataset.yarn && !cat.action) cat.play('loading')
       if (laser.dataset.yarn && !cat.action) cat.play('stretch')
-      if (cat.action==='roll' && cat.progress>.93 && now-lastWheel<150) cat.progress=.12
-      const goal = tracker.follow(cat,pointer,dt,innerWidth,innerHeight)
+      const goal = tracker.follow(cat,pointer,dt,innerWidth,innerHeight,chasingMouse)
       cat.step(dt,goal.x,goal.y,pointerScale(),goal.heading,goal.backing)
       if (Math.abs(Math.sin(cat.yaw))>.14) cat.facing = Math.sign(Math.sin(cat.yaw))
       const px = cat.x, py = cat.y
@@ -117,6 +117,7 @@ export default function OrbitCat() {
         wakingAt = null
       }
       pointer = next
+      chasingMouse = event.type==='pointermove' && event.pointerType==='mouse' && !event.buttons
       laser.hidden = !!(event.target as Element | null)?.closest?.(interactive)
       if (!laser.hidden && event.pointerType==='mouse') canvas.dataset.pointing = ''
       else delete canvas.dataset.pointing
@@ -171,14 +172,6 @@ export default function OrbitCat() {
       pressAt = null
       delete laser.dataset.yarn
     }
-    function wheel(event: WheelEvent) {
-      if (!pointer || modal || event.ctrlKey || reduced.matches) return
-      lastWheel = performance.now()
-      if (cat.action!=='roll') {
-        cat.rollDirection = Math.sign(event.deltaY || event.deltaX) || 1
-        cat.play('roll')
-      }
-    }
     function meow(event: MouseEvent | KeyboardEvent) {
       if (modal || reduced.matches || !pointer) return
       if (event instanceof KeyboardEvent && !/Volume(Up|Down|Mute)$/.test(event.key || event.code)) return
@@ -200,7 +193,6 @@ export default function OrbitCat() {
     window.addEventListener('pointercancel', release, options)
     window.addEventListener('keydown', meow, options)
     window.addEventListener('dblclick', meow, options)
-    window.addEventListener('wheel', wheel, options)
     model.addEventListener('webglcontextlost', event => {
       event.preventDefault()
       renderer = null

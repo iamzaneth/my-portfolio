@@ -3,7 +3,8 @@ import { Tail } from './tail.ts'
 
 export const clamp = (x: number, low: number, high: number) => Math.max(low, Math.min(high, x))
 const ease = (x: number, target: number, rate: number, dt: number) => target + (x - target) * Math.exp(-rate * dt)
-export const duration = { pounce: .42, purr: 2.6, roll: .64, fall: 3.6, meow: 1.1, stretch: 2.8, wake: 2.8, loading: 3.2 }
+export const duration = { pounce: .42, purr: 2.6, roll: .35, fall: 3.6, meow: 1.1, stretch: 2.8, wake: 2.8, loading: 3.2 }
+export const sprintSpeed = 1380
 type Action = keyof typeof duration
 export function ramp(a: number, b: number, time: number) {
   const p = clamp((time-a)/(b-a),0,1)
@@ -42,7 +43,6 @@ export class Companion {
   feet = new Footwork()
   turning = 0
   backing = false
-  rollDirection = 1
   paw = -1
   run = 0
   sleep = 0
@@ -79,7 +79,11 @@ export class Companion {
   }
 
   get curl() {
-    return this.action==='roll' ? ramp(0,.19,this.progress)*(1-ramp(.8,1,this.progress)) : 0
+    return this.action==='roll' ? ramp(0,.21,this.progress)*(1-ramp(.72,.98,this.progress)) : 0
+  }
+
+  get somersault() {
+    return this.action==='roll' ? 2*Math.PI*ramp(.09,.88,this.progress) : 0
   }
 
   get pawLift() {
@@ -200,7 +204,7 @@ export class Companion {
     const margin = pursuing ? 0 : .055
     const correction = Math.sign(turn)*Math.max(0,Math.abs(turn)-margin)
     const turnLimit = Math.abs(turn)>1.4 ? 11.5 : 7.5
-    const yawRate = clamp(correction*12,-turnLimit,turnLimit)
+    const yawRate = clamp(correction*12,-turnLimit,turnLimit)*(1-this.curl)
     this.turning = this.action === 'purr' || this.action==='fall' ? 0 : ease(this.turning,yawRate,20,dt)
     this.yaw += this.turning*dt
     const omega = this.action==='fall' ? 0 : (this.yaw-previousYaw)/dt
@@ -209,9 +213,11 @@ export class Companion {
 
     // Ease into pursuit, then brake close to the pointer.
     const alignment = this.backing ? 1 : Math.max(0, Math.cos(turn))
-    const desired = distance <= .25 ? 0 : Math.min(this.backing ? 175 : 1380, distance * 15) * alignment
+    // Push off, carry the extra speed through the tuck, then brake on landing.
+    const limit = this.backing ? 175 : sprintSpeed*(1+.37*this.curl)
+    const desired = distance <= .25 ? 0 : Math.min(limit, distance * 15) * alignment
     this.speed = ease(this.speed, desired, desired > this.speed ? 14 : 27, dt)
-    const travel = Math.min(this.speed * dt, distance)
+    const travel = Math.min(this.speed * dt * (1-this.curl*(1-alignment)), distance)
     const fraction = distance > .25 ? travel/distance : 0
     this.x += dx*fraction
     this.y += dy*fraction

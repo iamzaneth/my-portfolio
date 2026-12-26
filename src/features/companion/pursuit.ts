@@ -1,5 +1,5 @@
 import { depthScale, groundOffset } from './footwork.ts'
-import { chaseTarget, clamp, Companion, ramp } from './motion.ts'
+import { chaseTarget, clamp, Companion, ramp, sprintSpeed } from './motion.ts'
 
 type Point = { x: number, y: number }
 type Circle = Point & { radius: number }
@@ -56,6 +56,11 @@ export class PointerTracker {
   private settleYaw?: number
   private bearing?: number
   private approach = 0
+  private lastBurst = -Infinity
+  private escapeUntil = 0
+  private running = 0
+  private rollReady = true
+  private lastRoll = -Infinity
 
   start(point: Point, scale: number, width: number, height: number) {
     this.reset()
@@ -80,9 +85,12 @@ export class PointerTracker {
     this.pivot = this.previous = this.stillAt = undefined
     this.turnAway = this.bearing = this.settleYaw = undefined
     this.vx = this.vy = this.reverse = this.quiet = this.approach = 0
+    this.lastBurst = this.lastRoll = -Infinity
+    this.escapeUntil = this.running = 0
+    this.rollReady = true
   }
 
-  follow(cat: Companion, point: Point, dt: number, width: number, height: number) {
+  follow(cat: Companion, point: Point, dt: number, width: number, height: number, chasingMouse = true) {
     const { x,y } = point
     const floor = { x:cat.x, y:cat.y-groundOffset*cat.scale }
     const gap = distance(point,floor)
@@ -106,12 +114,40 @@ export class PointerTracker {
       this.quiet = 0
       this.settleYaw = undefined
     } else this.quiet += dt
+    // A roll needs both a genuine flick away from the paws and a running
+    // start. Keep the cue briefly while the cat turns to face the escape.
+    const along = ((x-floor.x)*this.vx + (y-floor.y)*this.vy) / Math.max(1,gap)
+    if (!chasingMouse || cat.action || gap < 85*cat.scale || along < -100) {
+      this.lastBurst = -Infinity
+      this.escapeUntil = this.running = 0
+      if (!cat.action && gap < 85*cat.scale) this.rollReady = true
+    } else {
+      if (moved && along > sprintSpeed) {
+        // Two samples exclude a single jump when a pointer reappears.
+        if (cat.time-this.lastBurst < .09) this.escapeUntil = cat.time+.32
+        this.lastBurst = cat.time
+      }
+      const heading = Math.atan2(x-floor.x,(y-floor.y)/depthScale)
+      const aligned = Math.abs(shortest(heading-cat.yaw)) < .32
+      this.running = aligned && cat.speed > sprintSpeed*.5 && !cat.backing ? this.running+dt : 0
+      const lead = clamp(width*.22,265,340)*cat.scale
+      if (this.rollReady && cat.time-this.lastRoll > 1.6 && cat.time < this.escapeUntil &&
+          this.running >= .075 && gap > lead) {
+        cat.play('roll')
+        this.rollReady = false
+        this.lastRoll = cat.time
+      }
+    }
     if (distance(point,last)>65 || this.quiet>.45 || gap>95 || speed>380) {
       this.samples.length = 0
       this.pivot = undefined
       this.turnAway = this.bearing = undefined
       this.approach = 0
       this.reverse = 0
+    }
+    if (cat.action==='roll') {
+      const goal = chaseTarget(cat,x,y,width,height)
+      return place(goal.x,goal.y,goal.heading)
     }
     if (cat.action==='purr' || cat.action==='fall' || cat.action==='loading') {
       // Reacquire the spot after the animation, even if the pointer has

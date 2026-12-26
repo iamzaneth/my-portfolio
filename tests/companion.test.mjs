@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
-import { chaseTarget, Companion, duration } from '../src/features/companion/motion.ts'
+import { chaseTarget, Companion, duration, sprintSpeed } from '../src/features/companion/motion.ts'
 import { PointerTracker } from '../src/features/companion/pursuit.ts'
 import { poseOrbit } from '../src/features/companion/rig.ts'
 import { depthScale, groundOffset } from '../src/features/companion/footwork.ts'
@@ -280,6 +280,54 @@ function playground(fps) {
   }
   return {cat, move}
 }
+
+function chase(fps, start, end, seconds, chasingMouse = true) {
+  const tracker = new PointerTracker()
+  const cat = tracker.start(start,1.1,1366,768)
+  const frames = []
+  for (let i=-fps;i<=fps*2;i++) {
+    const t = Math.min(1,Math.max(0,i/(seconds*fps)))
+    const point = { x:start.x+(end.x-start.x)*t, y:start.y+(end.y-start.y)*t }
+    const g = tracker.follow(cat,point,1/fps,1366,768,chasingMouse)
+    cat.step(1/fps,g.x,g.y,1.1,g.heading,g.backing)
+    frames.push({ x:cat.x, y:cat.y, speed:cat.speed, action:cat.action, angle:cat.somersault, curl:cat.curl })
+  }
+  return frames
+}
+
+test('a long flick needs a running start, one forward roll, then a controlled landing', () => {
+  for (const fps of [30,60,120]) {
+    for (const [x,y,u,v] of [[160,400,1200,400],[1200,400,160,400],[400,100,400,690],[400,690,400,100],[300,150,1000,600]]) {
+      const frames = chase(fps,{x,y},{x:u,y:v},.18)
+      const start = frames.findIndex(f=>f.action==='roll')
+      assert.ok(start>fps)
+      assert.ok(frames[start-1].speed > sprintSpeed*.5)
+      const rolling = frames.filter(f=>f.action==='roll')
+      assert.ok(Math.abs(rolling.length - duration.roll*fps) <= 1.01)
+      assert.ok(rolling.some(f=>f.curl>.99 && f.speed>sprintSpeed))
+      assert.ok(rolling.at(-1).angle > 6.2)
+      for (let i=1;i<rolling.length;i++) {
+        const a=rolling[i-1], b=rolling[i]
+        assert.ok(b.angle>=a.angle)
+        assert.ok((b.x-a.x)*(u-x)+(b.y-a.y)*(v-y)>=0)
+      }
+      const landed = frames.at(-1)
+      assert.equal(landed.action,null)
+      assert.equal(landed.curl,0)
+      assert.ok(Math.hypot(landed.x-u,landed.y-v)<60)
+    }
+  }
+})
+
+test('stationary, slow, short, single-sample and non-mouse motion cannot trigger a roll', () => {
+  const start = {x:160,y:400}, far = {x:1200,y:400}
+  for (const fps of [30,60,120]) {
+    for (const frames of [chase(fps,start,start,1), chase(fps,start,far,1.3),
+      chase(fps,start,{x:410,y:400},.06), chase(fps,start,far,1/fps), chase(fps,start,far,.28,false)]) {
+      assert.ok(frames.every(f=>f.action!=='roll'))
+    }
+  }
+})
 
 test('a small reversal takes backward steps before committing to a U-turn', () => {
   for (const fps of [30,60,120]) {

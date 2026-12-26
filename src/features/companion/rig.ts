@@ -32,7 +32,9 @@ export function poseOrbit(cat: Companion, lookX: number, lookY: number, mesh: Me
   const { strike, pawLift: liftPaw } = cat
   const meow = action==='meow' ? ramp(.05,.24,progress)*(1-ramp(.6,.86,progress)) : 0
   const love = action === 'purr' ? play : 0
-  const tumble = action==='roll' ? 2*PI*ramp(.12,.87,progress)*cat.rollDirection : 0
+  const tumble = cat.somersault
+  const spring = action==='roll' ? ramp(0,.12,progress)*(1-ramp(.12,.24,progress)) : 0
+  const rebound = action==='roll' ? ramp(.76,.9,progress)*(1-ramp(.9,1,progress)) : 0
   const breath = sin(time*2.8) * (1-gait)
   const step = sin(stride)
   const bounce = gait * (2.6 + 3*run) * (step*step-.35)
@@ -41,7 +43,9 @@ export function poseOrbit(cat: Companion, lookX: number, lookY: number, mesh: Me
   const leap = 8*gather
   const hop = whirl*(1+2*sin(PI*spin*3)**2) + 4*rise
   const heading = cat.yaw+.54*wobble - .84*gather*sin(cat.yaw)
-  const pivot = joint(camera,[0,30+leap-5*fallen-4*curl+hop-2*landing,0],0,heading,0)
+  // Lift the shoulders clear of the floor as the tucked head rolls under.
+  const vault = curl*(2+12*Math.max(0,sin(tumble))**2) - 4*spring - 3*rebound
+  const pivot = joint(camera,[0,30+leap-5*fallen+vault+hop-2*landing,0],0,heading,0)
   const roll = 3.02*fallen + .14*landing - .12*rise + .24*wobble + .12*whirl + .11*liftPaw*cat.paw
   const root = joint(joint(pivot,[0,0,0],tumble+.09*whirl*cos(PI*6*spin),0,roll),[0,-30,0])
   const local = new Float32Array(16), world = new Float32Array(16)
@@ -105,8 +109,9 @@ export function poseOrbit(cat: Companion, lookX: number, lookY: number, mesh: Me
         foot[1] = blend(foot[1],13,gather)
         foot[2] = blend(foot[2],-5,gather)
       }
-      foot[1] = blend(foot[1],17,curl)
-      foot[2] = blend(foot[2],front ? 4 : -5,curl)
+      foot[0] = blend(foot[0],side*8,curl)
+      foot[1] = blend(foot[1],11,curl)
+      foot[2] = blend(foot[2],front ? 6 : -8,curl)
       if (action==='fall') {
         const kick = sin(fall*PI*11+side*1.8+(front?0:2))
         const push = sin(PI*spin*6+side*(front ? 1 : -1))
@@ -138,7 +143,7 @@ export function poseOrbit(cat: Companion, lookX: number, lookY: number, mesh: Me
 
   const headY = blend(blend(shoulderY + 19 + 5*sit - 1.2*crouch - 11*sleep - 11*stretch-5*run-3*strike
     -4*whirl - stagger*(6+8*wobble),26,curl),26,fallen)
-  const neck = joint(root,[shoulders[0],shoulderY+5,length+4],.2)
+  const neck = joint(root,[shoulders[0],shoulders[1]+5,length+4],.2)
   shape(neck,[0,0,0],[14,1.3,14.5],lavender,0,0,.35)
   shape(neck,[0,-2,14.8],[2,2.2,2],gold,0,0,.55)
   // Let the head lead a change of direction and counterbalance the shoulders.
@@ -149,12 +154,12 @@ export function poseOrbit(cat: Companion, lookX: number, lookY: number, mesh: Me
     bank + .23*love*sin(4*PI*progress) - .05*sleep-.28*whirl+.25*wobble-.04*fallen)
   shape(head,[0,0,0],[22.1,20.8,19.3],coat,0,0,0,0,5)
   const blink = clamp((Math.abs(time%3.8 - 3.65)-.025)*14,0,1)
-  const open = (1-sleep)*(1-ramp(.15,.55,love))*(1-.94*stretch)*blend(blink,1,action==='pounce'?1:dizzy)*(1-.94*dazed)
+  const open = (1-sleep)*(1-ramp(.15,.55,love))*(1-.94*stretch)*blend(blink,1,action==='pounce'?1:dizzy)*(1-.94*dazed)*(1-curl)
   for (const side of [-1,1]) {
     const twitch = .22*Math.max(0,sin(3*time+side))**18
-    const ear = joint(head,[side*11.5,17-4*fallen,0],-.1+.31*fallen,0,-side*(.07 + twitch + .4*sleep))
-    shape(ear,[0,0,0],[9.8,19,7.6],coat,0,0,0,.56,4.2)
-    shape(ear,[0,2,3.5],[5.1,9.4,2.9],0x38304d,0,0,.2,.64)
+    const ear = joint(head,[side*11.5,17-4*fallen-3*curl,0],-.1+.31*fallen-.52*curl,0,-side*(.07 + twitch + .4*sleep+.25*curl))
+    shape(ear,[0,0,0],[9.8,19-4*curl,7.6],coat,0,0,0,.56,4.2)
+    shape(ear,[0,2,3.5],[5.1,9.4-2*curl,2.9],0x38304d,0,0,.2,.64)
     const eye = joint(head,[side*8.8,-1.4,16.9],0,side*.37)
     const pupilX = lookX*.6
     if (open > .14) {
