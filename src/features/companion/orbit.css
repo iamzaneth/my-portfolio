@@ -33,5 +33,5 @@
   border: 2px solid #ffcf6c; border-width: 0 0 2px 2px; border-radius: 60%;
 }
 @media (prefers-reduced-motion: reduce) {
-  .orbit-cat, .orbit-switch i::after { transition: none; }
+  .orbit-cat { transition: none; }
 }
