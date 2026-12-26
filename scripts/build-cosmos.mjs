@@ -31,7 +31,6 @@ for (const layer of ['galactic', 'filaments', 'veil']) {
     const edge = smooth(clamp(Math.min(u, 1 - u, v, 1 - v) * 12))
     const warp = fbm(u * 5, v * 5, 931, 4)
     const w = fbm(u * 8 + warp * 3, v * 7 - warp * 2, 1749)
-    const grain = noise(u * 700, v * 540, 812)
     let r, g, b, a
     if (layer === 'galactic') {
       // An oblique, torn stellar arm crosses the upper right, leaving the text's
@@ -60,19 +59,27 @@ for (const layer of ['galactic', 'filaments', 'veil']) {
       g = 27 + (1 - cool) * 25 + emission * 13
       b = 56 + cool * 20 + emission * 32
       const dark = lane * envelope * .46
-      const lum = emission * (layer === 'filaments' ? .60 : .38)
+      const lum = emission * (layer === 'filaments' ? .68 : .42)
       const total = lum + dark
       if (total) {
         r = (r * lum + 3 * dark) / total; g = (g * lum + 6 * dark) / total; b = (b * lum + 14 * dark) / total
       }
-      a = edge * clamp(total + grain * emission * .11) * 255
+      // Keep structure in the warped ridges rather than random alpha noise.
+      a = edge * clamp(total) * 255
     }
     pixels[i] = Math.round(r); pixels[i + 1] = Math.round(g); pixels[i + 2] = Math.round(b); pixels[i + 3] = Math.round(a)
   }
-  const bytes = await sharp(pixels, { raw: { width, height, channels: 4 } }).webp({ quality: 88, alphaQuality: 90, effort: 6 }).toBuffer()
-  const small = await sharp(pixels, { raw: { width, height, channels: 4 } }).resize(960, 660).webp({ quality: 85, alphaQuality: 85, effort: 6 }).toBuffer()
+  const source = sharp(pixels, { raw: { width, height, channels: 4 } })
+  // WebP retains the pinprick stars. AVIF preserves the fine translucent
+  // gradients in the dust layers without reducing alpha to a few levels.
+  const format = layer === 'galactic' ? 'webp' : 'avif'
+  const encode = image => format === 'webp'
+    ? image.webp({ quality: 90, alphaQuality: 95, effort: 6 }).toBuffer()
+    : image.avif({ quality: 70, effort: 5, chromaSubsampling: '4:4:4' }).toBuffer()
+  const bytes = await encode(source.clone())
+  const small = await encode(source.resize(960, 660))
   for (const [suffix, data] of [['', bytes], ['-small', small]]) {
-    const path = new URL(`../src/features/cosmic/textures/${layer}${suffix}.webp`, import.meta.url)
+    const path = new URL(`../src/features/cosmic/textures/${layer}${suffix}.${format}`, import.meta.url)
     if (process.argv.includes('--check')) {
       if (!data.equals(await readFile(path))) throw new Error(`${layer}${suffix} is stale; run pnpm assets:cosmos`)
     } else await writeFile(path, data)

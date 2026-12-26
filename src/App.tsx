@@ -1,3 +1,4 @@
+import OrbitCat from '@/features/companion/OrbitCat'
 import Navbar from '@/components/Navbar'
 import { chapters } from '@/features/chapters/chapters'
 import { useChapterNavigation } from '@/features/chapters/useChapterNavigation'
@@ -19,6 +20,7 @@ export default function App() {
       <a className="skip-link" href="#main">Skip to content</a>
       <CosmicBackground motion={motion} />
       <Navbar active={chapter} />
+      <OrbitCat />
       <CometCursor />
       <main id="main" tabIndex={-1}>
         {chapters.map(({ id }) => {

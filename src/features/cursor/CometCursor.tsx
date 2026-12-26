@@ -1,4 +1,4 @@
-import { useEffect, useRef } from 'react'
+import { memo, useEffect, useRef, useSyncExternalStore } from 'react'
 import './comet.css'
 
 const trailSize = 48
@@ -7,15 +7,24 @@ const trailLife = 545
 const colors = ['#f4faff', '#a5d4ff', '#82a6ff', '#a499ff', '#b394ff']
 const dustColors = ['#edf7ff', '#add7ff', '#d9ccff', '#baa6ff']
 const pool = (count: number) => Array.from({ length: count }, (_, index) => index)
+const capability = matchMedia('(hover: hover) and (pointer: fine) and (prefers-reduced-motion: no-preference)')
+function subscribe(notify: () => void) {
+  capability.addEventListener('change', notify)
+  return () => capability.removeEventListener('change', notify)
+}
 
 export default function CometCursor() {
+  const enabled = useSyncExternalStore(subscribe, () => capability.matches)
+  return enabled ? <CometTrail /> : null
+}
+
+const CometTrail = memo(function CometTrail() {
   const trail = useRef<HTMLDivElement>(null)
   useEffect(() => {
     const root = trail.current!
     const head = root.querySelector<HTMLElement>('.comet-head')!
     const segments = Array.from(root.querySelectorAll<HTMLElement>('.comet-segment'))
     const sparkles = Array.from(root.querySelectorAll<HTMLElement>('.comet-sparkle'))
-    const capability = matchMedia('(hover: hover) and (pointer: fine)')
     const points = Array.from({ length: trailSize + 1 }, () => ({ x: 0, y: 0, at: 0 }))
     const bursts: (Animation | undefined)[] = []
     let next = 0
@@ -26,7 +35,7 @@ export default function CometCursor() {
     let sparkle = 0
     let lastSparkle = 0
     let dustDistance = 0
-    let modal = false
+    let modal = Boolean(document.querySelector('dialog[open]'))
 
     function draw(now: number) {
       frame = 0
@@ -59,9 +68,8 @@ export default function CometCursor() {
             const element = segments[used++]
             const x = a.x + dx * offset / span
             const y = a.y + dy * offset / span
-            element.style.width = `${piece + 1}px`
             element.style.setProperty('--trail-color', colors[Math.min(colors.length - 1, Math.floor((1 - taper) * colors.length))])
-            element.style.transform = `translate3d(${x}px, ${y - .5}px, 0) rotate(${angle}rad) scaleY(${thickness})`
+            element.style.transform = `translate3d(${x}px, ${y - .5}px, 0) rotate(${angle}rad) scale(${(piece+1)/14}, ${thickness})`
             element.style.opacity = String((1 - segmentAge / trailLife) ** 1.7 * (.16 + taper * .84))
           }
           distance += drawn
@@ -151,19 +159,13 @@ export default function CometCursor() {
 
     function opened() { modal = true; stop() }
     function closed() { modal = Boolean(document.querySelector('dialog[open]')) }
-    function sync() {
-      window.removeEventListener('pointermove', move)
-      stop()
-      if (capability.matches) window.addEventListener('pointermove', move, { passive: true })
-    }
-
-    sync()
-    capability.addEventListener('change', sync)
+    window.addEventListener('pointermove', move, { passive: true })
+    document.addEventListener('visibilitychange', stop)
     document.documentElement.addEventListener('pointerleave', stop)
     window.addEventListener('portfolio:dialog-open', opened)
     window.addEventListener('portfolio:dialog-close', closed)
     return () => {
-      capability.removeEventListener('change', sync)
+      document.removeEventListener('visibilitychange', stop)
       document.documentElement.removeEventListener('pointerleave', stop)
       window.removeEventListener('portfolio:dialog-open', opened)
       window.removeEventListener('portfolio:dialog-close', closed)
@@ -176,4 +178,4 @@ export default function CometCursor() {
     {pool(sparkleCount).map(index => <i className="comet-sparkle" data-star={index % 4 === 0 ? '' : undefined} key={index} />)}
     <i className="comet-head" />
   </div>
-}
+})

@@ -1,30 +1,45 @@
 import type { FlightView } from './flightView'
-import galacticUrl from './textures/galactic.webp'
-import filamentUrl from './textures/filaments.webp'
-import veilUrl from './textures/veil.webp'
-
 import { cosmicPlanes, projectCosmicPlane } from './cosmicProjection'
+import galacticUrl from './textures/galactic.webp'
+import filamentUrl from './textures/filaments.avif'
+import veilUrl from './textures/veil.avif'
 import galacticSmallUrl from './textures/galactic-small.webp'
-import filamentSmallUrl from './textures/filaments-small.webp'
-import veilSmallUrl from './textures/veil-small.webp'
+import filamentSmallUrl from './textures/filaments-small.avif'
+import veilSmallUrl from './textures/veil-small.avif'
 
 export function createCosmicEnvironment(invalidate: () => void) {
   let disposed = false
-  const compact = matchMedia('(max-width: 1023px), (pointer: coarse)').matches
-  const urls = compact ? [galacticSmallUrl, filamentSmallUrl, veilSmallUrl] : [galacticUrl, filamentUrl, veilUrl]
-  const images = urls.map(url => {
-    const image = new Image()
-    image.src = url
-    image.decode().then(() => { if (!disposed) invalidate() }, () => {})
-    return image
-  })
+  let images: HTMLImageElement[] = []
+  let loadedWidth = 0
+  async function resize(width: number) {
+    // A portrait screen needs fewer texels. Keep the large surfaces once
+    // loaded, including when rotating a tablet back to portrait.
+    const target = width < 768 ? 960 : 1600
+    if (loadedWidth >= target) return
+    loadedWidth = target
+    const urls = target === 960 ? [galacticSmallUrl, filamentSmallUrl, veilSmallUrl] : [galacticUrl, filamentUrl, veilUrl]
+    const layers = urls.map(url => {
+      const image = new Image()
+      image.fetchPriority = 'low'
+      image.src = url
+      return image
+    })
+    // Swap the layers as one scene. A missing layer can be skipped independently.
+    await Promise.allSettled(layers.map(image => image.decode()))
+    if (disposed || loadedWidth !== target) return
+    images = layers
+    invalidate()
+  }
   return {
+    resize,
     draw(context: CanvasRenderingContext2D, view: FlightView, index: number) {
       const image = images[index]
-      if (!image.complete || !image.naturalWidth) return
+      if (!image?.naturalWidth) return
       const p = projectCosmicPlane(cosmicPlanes[index], view)
       context.globalAlpha = 1
-      context.drawImage(image, p.x, p.y, p.width, p.height)
+      // Only sample the visible portion of each oversized projected plane.
+      const sx = image.naturalWidth / p.width, sy = image.naturalHeight / p.height
+      context.drawImage(image, -p.x*sx, -p.y*sy, view.width*sx, view.height*sy, 0, 0, view.width, view.height)
     },
     dispose() { disposed = true },
   }

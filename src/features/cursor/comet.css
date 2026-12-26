@@ -1,7 +1,7 @@
 .comet-cursor { position: fixed; inset: 0; overflow: clip; pointer-events: none; z-index: 40; }
 .comet-cursor i { position: absolute; inset: 0 auto auto 0; opacity: 0; }
 .comet-segment {
-  width: 1px;
+  width: 14px;
   height: 1px;
   border-radius: 1px;
   transform-origin: left center;

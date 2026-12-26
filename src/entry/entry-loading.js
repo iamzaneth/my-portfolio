@@ -11,8 +11,8 @@
   const bar = overlay.querySelector('.entry-progress')
   const logo = overlay.querySelector('.entry-logo')
   const artwork = createArtwork()
-  const hold = 1000
-  const departureDuration = 650
+  const hold = 450
+  const departureDuration = 550
   let frame = 0
   let started
   let departed
@@ -159,8 +159,13 @@
     let artScale = 1
 
     function resizeLayers() {
-      width = stars.width = flight.width = overlay.clientWidth
-      height = stars.height = flight.height = overlay.clientHeight
+      width = overlay.clientWidth
+      height = overlay.clientHeight
+      const dpr = Math.min(window.devicePixelRatio || 1, 2)
+      stars.width = flight.width = Math.round(width * dpr)
+      stars.height = flight.height = Math.round(height * dpr)
+      sky.setTransform(dpr, 0, 0, dpr, 0, 0)
+      space.setTransform(dpr, 0, 0, dpr, 0, 0)
       const surface = overlay.getBoundingClientRect()
       const sprite = visual.getBoundingClientRect()
       artScale = sprite.width / art.width
@@ -376,7 +381,7 @@
 
     function draw(waitingTime, departure) {
       if (!width || !height) return
-      const t = waitingTime / (hold + departureDuration)
+      const t = waitingTime / hold * .6
       const glitch = Math.max(...beats.map(({ center, radius, strength }) => strength * ease(1 - Math.abs(t - center) / radius)))
       const release = ease(departure / .57)
       drawGate(t, release, glitch)

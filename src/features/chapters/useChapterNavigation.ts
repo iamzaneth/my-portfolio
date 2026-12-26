@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react'
 import { chapters, type ChapterId } from './chapters'
 import { createChapterMotion } from './chapterMotion'
 import { WheelGesture, wheelPixels } from './gestureModel'
-import { travelProgress, travelVelocity } from './flightPath'
+import { scrollProgress, travelProgress, travelVelocity } from './flightPath'
 
 type Destination = { index: number; hash: string; element?: HTMLElement; fromBelow?: boolean }
 type Travel = {
@@ -11,13 +11,16 @@ type Travel = {
   start: number
   end: number
   eased: number
+  origin: number
+  destination: number
+  initialReading: number
   reading: number
   focus: boolean
 }
 const travelDuration = 940
 const compactTravelDuration = 850
 const maxTravelSpeed = .0075 // chapter intervals per millisecond
-const nativeTravelLead = .68
+const interruptBlendScreens = .68
 const modalOpen = () => Boolean(document.querySelector('dialog[open]'))
 
 export function useChapterNavigation() {
@@ -34,6 +37,8 @@ export function useChapterNavigation() {
     let hasPresentedHome = false
     let frame = 0
     let readingFrame = 0
+    let settlingFrame = 0
+    let previousScrollTime = 0
     let travel: Travel | undefined
     let arrival: IntersectionObserver | undefined
     let dialogHoldingScroll = false
@@ -103,20 +108,17 @@ export function useChapterNavigation() {
     }
 
     function readingAt(y: number, start: number) {
-      // Long sections have local parallax with no accumulating perspective travel.
+      // Local light drift is bounded even for multi-screen chapters.
       const screens = (y - start) / innerHeight
       return Math.max(0, screens) / (1 + Math.max(0, screens))
     }
 
     function nativePosition(y: number) {
-      // Start native travel near the next chapter even when the current one
-      // contains several screens of text. The same mapping works in reverse.
-      const lead = innerHeight * nativeTravelLead
+      let start = 0
       for (let i = 1; i < sections.length; i++) {
         const destination = top(i)
-        if (y > destination) continue
-        const t = Math.max(0, 1 - (destination - y) / lead)
-        return i - 1 + t * t * (3 - 2 * t)
+        if (y <= destination) return i - 1 + scrollProgress(y - start, destination - start, innerHeight)
+        start = destination
       }
       return sections.length - 1
     }
@@ -137,7 +139,19 @@ export function useChapterNavigation() {
       }
     }
 
-    function measure() {
+    // Native scroll events carry no velocity. Smooth the measured chapter
+    // displacement and let the exposure fade out after a finger lifts.
+    function settle(now: number) {
+      settlingFrame = 0
+      if (travel || dialogHoldingScroll) return
+      const speed = motion.current.velocity * Math.exp(-(now - previousScrollTime) / 38)
+      previousScrollTime = now
+      const velocity = Math.abs(speed) > .00008 ? speed : 0
+      motion.publish({ ...motion.current, velocity })
+      if (velocity) settlingFrame = requestAnimationFrame(settle)
+    }
+
+    function measure(now: number) {
       readingFrame = 0
       if (travel || dialogHoldingScroll) return
       const index = visibleChapter()
@@ -151,20 +165,26 @@ export function useChapterNavigation() {
       let position = nativePosition(y)
       let reading = nativeReading(y, position)
       if (nativeOrigin) {
-        const weight = Math.max(0, 1 - Math.abs(y - nativeOrigin.scroll) / (innerHeight * nativeTravelLead))
+        const weight = Math.max(0, 1 - Math.abs(y - nativeOrigin.scroll) / (innerHeight * interruptBlendScreens))
         position += nativeOrigin.positionOffset * weight
         reading += nativeOrigin.readingOffset * weight
         if (!weight) nativeOrigin = undefined
       }
-      motion.publish({
-        position: Math.max(0, Math.min(sections.length - 1, position)),
-        reading: Math.max(0, reading),
-        velocity: 0,
-      })
+      position = Math.max(0, Math.min(sections.length - 1, position))
+      const elapsed = now - previousScrollTime
+      previousScrollTime = now
+      const dt = elapsed > 80 ? 1000 / 60 : Math.max(4, elapsed)
+      const rate = (position - motion.current.position) / dt
+      const last = rate * motion.current.velocity < 0 ? 0 : motion.current.velocity
+      const speed = rate + (last - rate) * Math.exp(-dt / 38)
+      const velocity = Math.max(-maxTravelSpeed, Math.min(maxTravelSpeed, speed))
+      motion.publish({ position, reading: Math.max(0, reading), velocity })
+      if (velocity) settlingFrame = requestAnimationFrame(settle)
     }
 
     function scheduleMeasure() {
       if (travel || dialogHoldingScroll) return
+      cancelAnimationFrame(settlingFrame)
       if (location.hash === locationKey) lastY = scrollY
       if (!readingFrame) readingFrame = requestAnimationFrame(measure)
     }
@@ -182,7 +202,8 @@ export function useChapterNavigation() {
       const y = position(target)
       scrollTo(y)
       current = target.index
-      motion.publish({ position: current, reading: readingAt(y, top(current)), velocity: 0 })
+      const spatial = nativePosition(y)
+      motion.publish({ position: spatial, reading: nativeReading(y, spatial), velocity: 0 })
       anchorMotion()
       if (focus) {
         const element = target.element ?? sections[target.index]
@@ -195,11 +216,17 @@ export function useChapterNavigation() {
       const from = visibleChapter()
       cancel()
       cancelAnimationFrame(readingFrame)
+      cancelAnimationFrame(settlingFrame)
       readingFrame = 0
       if (record && location.hash !== target.hash) history.pushState(history.state, '', target.hash)
       locationKey = location.hash
       const end = position(target)
-      const next = { target, from, start, end, eased: 0, reading: readingAt(end, top(target.index)), focus }
+      const destination = nativePosition(end)
+      const next = {
+        target, from, start, end, eased: 0, focus,
+        origin: motion.current.position, destination,
+        initialReading: motion.current.reading, reading: nativeReading(end, destination),
+      }
       present(target.index)
       if (instant || Math.abs(start - next.end) < 2) { finish(next); return }
 
@@ -207,9 +234,7 @@ export function useChapterNavigation() {
       if (from !== target.index) sections[from].setAttribute('data-departing', '')
       if (scrollY !== start) scrollTo(start)
 
-      const origin = motion.current
-      const distance = target.index - origin.position
-      const span = Math.abs(distance)
+      const span = Math.abs(destination - next.origin)
       const durationBase = desktop.matches ? travelDuration : compactTravelDuration
       // The duration bound leaves headroom for the peak projected speed.
       const duration = Math.max(
@@ -224,9 +249,10 @@ export function useChapterNavigation() {
         const eased = travelProgress(t)
         next.eased = eased
         scrollTo(next.start + (next.end - next.start) * eased)
+        const distance = next.destination - next.origin
         motion.publish({
-          position: origin.position + distance * eased,
-          reading: origin.reading + (next.reading - origin.reading) * eased,
+          position: next.origin + distance * eased,
+          reading: next.initialReading + (next.reading - next.initialReading) * eased,
           velocity: distance * travelVelocity(t) / duration,
         })
         frame = requestAnimationFrame(tick)
@@ -314,8 +340,13 @@ export function useChapterNavigation() {
         travel.end = position(travel.target)
         // Rebase the scroll segment at the existing eased sample. The flight
         // keeps its original clock and position while the document reflows.
-        travel.start = (scrollY - travel.end * travel.eased) / (1 - travel.eased)
-        travel.reading = readingAt(travel.end, top(travel.target.index))
+        const eased = travel.eased
+        const rebase = (current: number, end: number) => (current - end * eased) / Math.max(1e-9, 1 - eased)
+        travel.start = rebase(scrollY, travel.end)
+        travel.destination = nativePosition(travel.end)
+        travel.origin = rebase(motion.current.position, travel.destination)
+        travel.reading = nativeReading(travel.end, travel.destination)
+        travel.initialReading = rebase(motion.current.reading, travel.reading)
       } else {
         if (desktop.matches) scrollTo(Math.min(bottom(current), Math.max(top(current), scrollY)))
         scheduleMeasure()
@@ -340,6 +371,8 @@ export function useChapterNavigation() {
 
     function beforeDialog() {
       dialogHoldingScroll = true
+      cancelAnimationFrame(settlingFrame)
+      motion.publish({ ...motion.current, velocity: 0 })
       interrupt()
     }
 
@@ -381,6 +414,7 @@ export function useChapterNavigation() {
       cancel()
       arrival?.disconnect()
       cancelAnimationFrame(readingFrame)
+      cancelAnimationFrame(settlingFrame)
       history.scrollRestoration = previousRestoration
       window.removeEventListener('scroll', scheduleMeasure)
       window.removeEventListener('wheel', wheel)

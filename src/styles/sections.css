@@ -1,16 +1,33 @@
-main > .hero { grid-template-rows: minmax(0, 1fr) auto; align-items: center; padding-block: clamp(24px, 4vh, 52px) 22px; }
-.hero-grid { display: grid; grid-template-columns: minmax(0, 1.13fr) minmax(0, 1fr); align-items: center; gap: 16px; }
-.hero h1 { margin-block: 20px 25px; font-size: clamp(50px, 5.05vw, 87px); line-height: .99; font-weight: 800; letter-spacing: -.073em; }
-.hero h1 span { color: #a9a6ff; background: var(--gradient); background-clip: text; -webkit-text-fill-color: transparent; }
-.hero-copy { display: grid; gap: 9px; max-width: 43ch; color: var(--muted); font-size: clamp(14px, 1.2vw, 17px); line-height: 1.68; }
-.hero-copy .hero-role { color: #d7ddff; font-size: 1.04em; font-weight: 750; }
-.hero-student { color: #a3adcb; font: 11px/1.5 var(--mono); }
-.hero-actions { display: flex; flex-wrap: wrap; gap: 11px; margin-top: 24px; }
-.hero-visual { position: relative; isolation: isolate; margin: 0; aspect-ratio: 560 / 530; }
-.hero-visual::before { content: ''; position: absolute; z-index: -1; inset: 9% 0; background: radial-gradient(ellipse at 51% 49%, #7172d44b, #393ca52c 36%, transparent 68%); }
-.launch-orbits { position: absolute; inset: 0; width: 100%; height: 100%; }
-.hero-visual figcaption { position: absolute; bottom: 4%; left: 50%; transform: translateX(-50%); color: #aeb9df; font: 10px/1.4 var(--mono); letter-spacing: .14em; text-align: center; text-transform: uppercase; white-space: nowrap; }
-.hero-bottom { display: flex; justify-content: space-between; align-items: center; gap: 12px; border-top: 1px solid #a8b8fd24; padding-top: 8px; }
+main > .hero {
+  display: flex; flex-direction: column; isolation: isolate;
+  padding: clamp(34px, 6svh, 90px) 0 0;
+}
+.hero-intro { text-align: center; margin-block: auto; }
+.hero .station-label { justify-content: center; }
+.hero h1 { margin: clamp(14px, 2.5svh, 32px) auto 16px; width: fit-content; padding: 0 .08em .07em 0; font-size: clamp(48px, min(8.1vw, 13svh), 140px); line-height: 1.03; font-weight: 800; letter-spacing: -.059em; word-spacing: .035em; background: linear-gradient(113deg,#f7faff 8%,#b9d9ff 41%,#a6aeff 68%,#cfafff); background-clip: text; color: transparent; }
+.hero-copy { display: grid; gap: 15px; color: #afbada; font-size: clamp(15px, 1.17vw, 18px); line-height: 1.65; text-wrap: balance; }
+.hero-copy p, .hero .station-label { width: fit-content; margin-inline: auto; }
+.hero-role { color: #e1e5ff; font-size: clamp(18px, 1.7vw, 28px); font-weight: 650; letter-spacing: -.025em; }
+.hero-actions { display: flex; justify-content: center; flex-wrap: wrap; gap: 13px; margin-top: clamp(21px, 3.8svh, 40px); }
+.hero-actions .button { border-radius: 40px; padding-inline: 22px; }
+.hero-actions .primary-button { background: linear-gradient(110deg,#a0d4ff,#b7adff); box-shadow: 0 4px 28px #7a91ff2e; }
+.hero-bottom { display: flex; justify-content: space-between; align-items: end; padding-bottom: 8px; height: clamp(86px, 15svh, 185px); }
+.hero-bottom a { color: #d0d9f7; text-shadow: 0 1px 5px #070b1e; }
+@media (max-width: 767px) {
+  .hero h1 { font-size: 10.9vw; margin-block: 19px 12px; }
+  .hero-copy { max-width: 40ch; margin-inline: auto; font-size: 14px; }
+  .hero-copy br { display: none; }
+  .hero-role { font-size: clamp(15px, 4.4vw, 21px); }
+  .hero-actions { gap: 9px; }
+  .hero-actions .button { gap: 7px; padding-inline: 13px; }
+  .hero-bottom { padding-bottom: 10px; }
+}
+@media (max-width: 767px) and (max-height: 700px) {
+  .hero-copy { gap: 10px; }
+  .hero h1 { margin-top: 13px; }
+}
+@media (max-width: 360px) { .hero-actions .button { padding-inline: 9px; font-size: 12px; } }
+@media (forced-colors: active) { .hero h1 { color: CanvasText; } }
 .scroll-cue, .hero-github { display: inline-flex; min-height: 44px; align-items: center; gap: 9px; color: var(--muted); font: 11px var(--mono); }
 .scroll-cue:hover, .hero-github:hover { color: var(--text); }
 .scroll-cue span { display: grid; flex: none; width: 28px; height: 28px; place-items: center; border: 1px solid var(--line); border-radius: 50%; color: var(--cyan); }
@@ -66,7 +83,7 @@ main > .contact-section { align-content: stretch; padding-bottom: 0; }
 .contact-links a:hover { color: var(--cyan); }
 .contact-meta { display: flex; flex-wrap: wrap; justify-content: center; gap: 4px 16px; color: var(--muted); font-size: 12px; }
 .contact-meta p { display: inline-flex; align-items: center; gap: 7px; }
-.footer { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 3px 19px; border-top: 1px solid var(--line); padding-block: 12px; font-size: 12px; color: var(--muted); }
+.footer { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 3px 19px; border-top: 1px solid transparent; border-image: linear-gradient(90deg, var(--line) 38%, transparent 77%) 1; padding-block: 12px; font-size: 12px; color: var(--muted); }
 .footer-brand { display: inline-flex; align-items: center; gap: 8px; min-height: 44px; color: var(--text); font-weight: 850; letter-spacing: .12em; }
 .footer-brand .brand-logo { height: 28px; }
 .back-top { margin-left: auto; }
@@ -85,11 +102,6 @@ main > .contact-section { align-content: stretch; padding-bottom: 0; }
   .scanner-rings { width: min(100%, 435px); }
 }
 @media (max-width: 767px) {
-  main > .hero { grid-template-rows: auto auto; padding-top: 50px; }
-  .hero-grid { grid-template-columns: minmax(0, 1fr); gap: 0; }
-  .hero h1 { font-size: clamp(43px, 9.5vw, 65px); margin-block: 15px 16px; }
-  .hero-visual { width: min(100%, 420px); justify-self: center; margin-block: 9px 0; }
-  .hero-bottom { margin-top: 4px; }
   .about-section .section-heading { align-items: center; }
   .identity-composition { grid-template-columns: minmax(0, 1fr); grid-template-areas: 'center' 'log' 'education' 'focus' 'mission'; gap: 19px; }
   .profile-note { justify-self: stretch; }
@@ -100,12 +112,7 @@ main > .contact-section { align-content: stretch; padding-bottom: 0; }
   .flip-touch { display: inline; }
   .flip-mouse { display: none; }
 }
-@media (max-width: 427px) {
-  main > .hero { padding-block: 32px 13px; }
-  .hero-visual { width: 89%; }
-}
+
 @media (max-width: 379px) {
-  .hero-actions .button { gap: 8px; padding-inline: 12px; }
-  .hero-student { font-size: 10px; }
   .footer { gap: 3px 10px; }
 }

@@ -26,6 +26,96 @@
 .cosmic-landmark path { fill: none; stroke: #899fdf; stroke-width: .82; stroke-opacity: .45; vector-effect: non-scaling-stroke; }
 .cosmic-landmark circle { fill: #b8c7ff; fill-opacity: .69; }
 .cosmic-landmark .cosmic-primary-star { fill: #dce6ff; fill-opacity: .88; }
+
+/* Each disc has an intrinsic diameter. Only the camera updates its
+   transform and opacity. Keep surface lighting local to the disc. */
+.cosmic-planets { position: absolute; inset: 0; }
+.cosmic-planets > * { position: absolute; top: 0; left: 0; opacity: 0; }
+.departure-horizon {
+  width: max(135%, 800px); height: max(285px, 45svh);
+  background: url('./horizon.webp') center / 100% 100% no-repeat;
+}
+@media (width < 768px) {
+  .departure-horizon { background-image: url('./horizon-small.webp'); }
+}
+.ringed-world {
+  width: clamp(46px, 7vw, 128px); aspect-ratio: 1;
+}
+.ringed-world i, .ringed-world::before, .ringed-world::after {
+  position: absolute; border-radius: 50%; rotate: -29deg;
+}
+.ringed-world i {
+  inset: 0;
+  background:
+    radial-gradient(circle at 64% 33%, #080e20 28%, #14183bd6 52%, #494c9670 65%, #8a82dc 74%, #ede7ff 79%),
+    repeating-linear-gradient(176deg, #a3b2ff26 0%, transparent 1.8%, #26204e33 3%, transparent 5.5%),
+    linear-gradient(175deg, #232443 54%, #7c73c0 63%, #4a508b 66%, #8d85d0 71%, #b9bafe);
+  box-shadow: -3px 4px 22px #8875ff38, inset 1px -1px 2px #c6d0ff90;
+}
+.ringed-world::before, .ringed-world::after {
+  content: ''; inset: 38% -44%;
+  border: 1px solid #b6baff75;
+}
+.ringed-world::after {
+  border-top-color: transparent; border-bottom-color: #d0cfffab;
+  box-shadow: 0 3px 1px -2px #9798ff8a, 0 6px 0 -3px #9798ff55;
+  clip-path: inset(50% -2% -50%);
+}
+/* A small satellite on an inclined ellipse, passing behind the disc. */
+.ringed-world span {
+  position: absolute; left: 46%; top: 46%; width: 8%; aspect-ratio: 1;
+  border-radius: 50%;
+  background: radial-gradient(circle at 21% 74%, #e4e8ff, #807abb 36%, #27244c 70%);
+  box-shadow: 0 0 6px #c6b3ff70;
+  transform: translate(-1090%, 305%);
+}
+.distant-moon {
+  width: clamp(90px, 18vmin, 224px); aspect-ratio: 1; border-radius: 50%;
+  background:
+    radial-gradient(circle at 34% 62%, #070c1b 35%, #10162eda 53%, #2d4585a8 61%, #8ba6fd8c 67%, #dcf5ff 71%),
+    radial-gradient(ellipse at 75% 20%, #788fde 3%, transparent 13%),
+    linear-gradient(35deg, #1d2754 54%, #5369b6 72%, #394884 76%, #98baff);
+  box-shadow: 6px -5px 29px #526cef4a, inset -1px 1px 2px #c9e1ffb5;
+}
+.violet-world {
+  width: clamp(120px, 24vmin, 300px); aspect-ratio: 1; border-radius: 50%;
+  background:
+    radial-gradient(circle at 67% 30%, #080b1a 28%, #140e29ee 52%, #3718449c 64%, #ec8bd278 71%, #ffe0dc 76%),
+    repeating-linear-gradient(19deg, #a576b536 0%, transparent 2.6%, #200b3a70 4%, transparent 5.6%),
+    linear-gradient(19deg, #f2abcb 6%, #8f5bba 18%, #552158 24%, #ae5996 27%, #391c55 32%, #885398 42%);
+  box-shadow: -7px 7px 36px #b44df03d, inset 1px -1px 3px #ffcadc8a;
+}
+.passing-crescent {
+  width: clamp(160px, 40vmin, 510px); aspect-ratio: 1; border-radius: 50%;
+  background:
+    radial-gradient(circle at 37% 61%, #060b17 44%, #091931e8 55%, #13406da6 62%, #419abd80 69%, #c4f5ff 72%, #e8faff 76%),
+    linear-gradient(160deg, #79c4ed, #367299 22%, #16284f 40%, #3678a9 48%, #18436a 51%, #090f24);
+  box-shadow: 12px -7px 36px #498fdd42, 19px -13px 85px #3577cd38, inset -1px 2px 2px #bfe8ff85;
+}
+.arrival-horizon {
+  width: 90svh; aspect-ratio: 1; border-radius: 50%;
+  background:
+    radial-gradient(circle at 58% 64%, #070a18 52%, #100f28ed 65%, #322955a8 71%, #987bd659 74%, #e4bafb9e 75.6%, #ffe5d9 76.5%),
+    linear-gradient(155deg, #fac0ab 7%, #8d75ca 11%, #4e4084 13%, #604c9e 13.6%, #2b204a 16%, #593670 18%, #171832 27%);
+  box-shadow: -11px -16px 62px #8b63e334, -4px -7px 26px #c179fd45, inset 1px 1px 3px #fff3edcc;
+}
+.arrival-horizon::before {
+  content: ''; position: absolute; top: -1.1%; left: 17%; width: 25%; height: 11%;
+  background: radial-gradient(ellipse, #fff8eec7, #ffb38759 9%, #ff9ed926 30%, transparent 70%);
+  transform: rotate(-24deg);
+}
+@media (max-width: 767px) {
+  .ringed-world { width: clamp(30px, 10vw, 55px); }
+  .passing-crescent { width: 35vmin; }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .ringed-world span { animation: moon-orbit 32s linear infinite, moon-depth 32s steps(1) infinite; }
+}
+@keyframes moon-orbit {
+  from { transform: rotate(-16deg) scaleY(.31) rotate(0turn) translateX(-1130%) rotate(0turn) scaleY(3.226); }
+  to { transform: rotate(-16deg) scaleY(.31) rotate(-1turn) translateX(-1130%) rotate(1turn) scaleY(3.226); }
+}
+@keyframes moon-depth { 0%, 100% { z-index: 1; } 50% { z-index: -1; } }
 .cosmic-meteors { position: absolute; inset: 0; }
 .cosmic-meteors i { position: absolute; left: 89%; top: 12%; width: 105px; height: 1px; opacity: 0; background: linear-gradient(90deg, #d3e0ff, #8198ff40 38%, transparent); animation: meteor 36s linear 7s infinite; }
 .cosmic-meteors i:nth-child(2) { left: 73%; top: 18%; animation-delay: 24s; }
@@ -36,4 +126,7 @@
 }
 @media (max-width: 767px), (pointer: coarse) {
   .cosmic-meteors i:nth-child(2) { display: none; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .cosmic-meteors i { animation: none; }
 }

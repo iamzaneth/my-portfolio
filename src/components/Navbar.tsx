@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react'
 import { ArrowUpRight, Menu, X } from 'lucide-react'
 import { chapterNumber, chapters, type ChapterId } from '@/features/chapters/chapters'
 import { profile } from '@/data/profile'
+import logoMark from '@/assets/logo-mark.webp'
 
 export default function Navbar({ active }: { active: ChapterId }) {
   const [open, setOpen] = useState(false)
@@ -34,7 +35,7 @@ export default function Navbar({ active }: { active: ChapterId }) {
       onBlur={event => { if (!event.currentTarget.contains(event.relatedTarget)) setOpen(false) }}>
       <div className="page-container nav-inner">
         <a className="wordmark" href="#home" aria-label="Zaneth, Home" onClick={() => setOpen(false)}>
-          <img className="brand-logo" src="/branding/logo-mark.png" width="103" height="150" alt="" /><strong>ZANETH</strong>
+          <img className="brand-logo" src={logoMark} width="103" height="150" alt="" /><strong>ZANETH</strong>
         </a>
         <nav className="desktop-nav" aria-label="Main navigation">
           {chapters.map(({ id, label }) => <a key={id} href={'#' + id} aria-current={active === id ? 'location' : undefined}>{label}</a>)}

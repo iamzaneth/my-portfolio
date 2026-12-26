@@ -3,8 +3,10 @@
   <head>
     <meta charset="UTF-8" />
     <link rel="icon" type="image/x-icon" href="/favicon.ico" />
-    <link rel="preload" href="/fonts/manrope-latin.woff2" as="font" type="font/woff2" crossorigin />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <link rel="preload" href="/src/assets/fonts/manrope-latin.woff2" as="font" type="font/woff2" crossorigin />
+    <link rel="preload" href="/src/features/cosmic/horizon-small.webp" as="image" media="(width < 768px)" fetchpriority="high" />
+    <link rel="preload" href="/src/features/cosmic/horizon.webp" as="image" media="(width >= 768px)" fetchpriority="high" />
     <meta name="theme-color" content="#060810" />
     <meta name="description" content="Tran Thien Phuc (Zaneth) — Data Engineering student at Ho Chi Minh City University of Technology and Engineering, exploring AI Engineering and data pipelines." />
     <meta property="og:title" content="Zaneth" />
@@ -18,7 +20,7 @@
     <meta name="twitter:card" content="summary_large_image" />
     <title>Zaneth</title>
     <style>#entry-loading { display: none }</style>
-    <link rel="stylesheet" href="/entry-loading.css" />
+    <link rel="stylesheet" href="/src/entry/entry-loading.css" />
     <script>
       (() => {
         const html = document.documentElement
@@ -47,7 +49,8 @@
 
         const ageAtNavigation = performance.timeOrigin - shortcutAt
         const shortcutReload = shortcutAt > 0 && ageAtNavigation >= 0 && ageAtNavigation <= 2000
-        if (type === 'back_forward' || (type === 'reload' ? !shortcutReload : seen)) return
+        if (matchMedia('(prefers-reduced-motion: reduce)').matches ||
+            type === 'back_forward' || (type === 'reload' ? !shortcutReload : seen)) return
 
         function blockScroll(event) {
           if (event.ctrlKey || event.metaKey || event.altKey) return
@@ -87,7 +90,7 @@
         <div class="entry-frame"><span>Zaneth</span><span data-entry-destination>Destination</span></div>
         <div class="entry-console">
           <div class="entry-visual">
-            <img src="/branding/logo-mark.png" class="entry-logo" width="103" height="150" alt="" />
+            <img src="/src/assets/logo-mark.webp" class="entry-logo" width="103" height="150" alt="" />
             <canvas class="entry-art" width="224" height="158"></canvas>
           </div>
           <p class="entry-caption">Station access</p>
@@ -97,18 +100,14 @@
       </div>
       <canvas class="entry-flight" aria-hidden="true" hidden></canvas>
     </div>
-    <script>
+    <script type="module">
       if (document.documentElement.hasAttribute('data-entry-loading')) {
         document.getElementById('root').inert = true
-        const entryScript = document.createElement('script')
-        entryScript.src = '/entry-loading.js'
-        entryScript.async = true
-        entryScript.onerror = () => {
+        import('/src/entry/entry-loading.js').catch(() => {
           const finish = () => document.dispatchEvent(new Event('portfolio:entry-complete'))
           if (document.getElementById('root').hasAttribute('data-entry-target')) finish()
           else document.addEventListener('portfolio:entry-ready', finish, { once: true })
-        }
-        document.head.append(entryScript)
+        })
       } else {
         document.getElementById('entry-loading').remove()
       }
