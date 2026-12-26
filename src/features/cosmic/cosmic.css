@@ -35,6 +35,9 @@
   width: max(135%, 800px); height: max(285px, 45svh);
   background: url('./horizon.webp') center / 100% 100% no-repeat;
 }
+@media (width < 768px) {
+  .departure-horizon { background-image: url('./horizon-small.webp'); }
+}
 .ringed-world {
   width: clamp(46px, 7vw, 128px); aspect-ratio: 1;
 }
@@ -44,7 +47,8 @@
 .ringed-world i {
   inset: 0;
   background:
-    radial-gradient(circle at 64% 33%, #080e20 31%, #14183bd6 55%, #494c9670 66%, #8a82dc 74%, #ede7ff 79%),
+    radial-gradient(circle at 64% 33%, #080e20 28%, #14183bd6 52%, #494c9670 65%, #8a82dc 74%, #ede7ff 79%),
+    repeating-linear-gradient(176deg, #a3b2ff26 0%, transparent 1.8%, #26204e33 3%, transparent 5.5%),
     linear-gradient(175deg, #232443 54%, #7c73c0 63%, #4a508b 66%, #8d85d0 71%, #b9bafe);
   box-shadow: -3px 4px 22px #8875ff38, inset 1px -1px 2px #c6d0ff90;
 }
@@ -96,9 +100,6 @@
   to { transform: rotate(-16deg) scaleY(.31) rotate(-1turn) translateX(-1130%) rotate(1turn) scaleY(3.226); }
 }
 @keyframes moon-depth { 0%, 100% { z-index: 1; } 50% { z-index: -1; } }
-@media (prefers-reduced-motion: reduce) {
-  .cosmic-meteors i { animation: none; }
-}
 .cosmic-meteors { position: absolute; inset: 0; }
 .cosmic-meteors i { position: absolute; left: 89%; top: 12%; width: 105px; height: 1px; opacity: 0; background: linear-gradient(90deg, #d3e0ff, #8198ff40 38%, transparent); animation: meteor 36s linear 7s infinite; }
 .cosmic-meteors i:nth-child(2) { left: 73%; top: 18%; animation-delay: 24s; }
@@ -109,4 +110,7 @@
 }
 @media (max-width: 767px), (pointer: coarse) {
   .cosmic-meteors i:nth-child(2) { display: none; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .cosmic-meteors i { animation: none; }
 }

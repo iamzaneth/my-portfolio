@@ -1,4 +1,4 @@
-import { matrix, multiplyMatrix, quaternion } from '../mascot/spatialMath.ts'
+import { matrix, multiplyMatrix, quaternion } from './spatialMath.ts'
 import { clamp, ramp, type Companion } from './motion.ts'
 import { cameraTilt } from './footwork.ts'
 
@@ -11,12 +11,20 @@ const blend = (a: number, b: number, t: number) => a + (b-a)*t
 
 // Local axes: +Y up, +Z towards the nose. The camera looks down on the
 // ground plane, so a planted paw is visible even when the cat faces away.
-function joint(parent: Float32Array, [x,y,z]: Point, pitch = 0, yaw = 0, roll = 0) {
-  const local = matrix(new Float32Array(16), quaternion(pitch,yaw,roll), x,y,z)
-  return multiplyMatrix(parent, local, new Float32Array(16))
+const camera = matrix(new Float32Array(16), quaternion(cameraTilt))
+
+export function createRig() {
+  return { local: new Float32Array(16), world: new Float32Array(16), joints: [] as Float32Array[] }
 }
 
-export function poseOrbit(cat: Companion, lookX: number, lookY: number, mesh: Mesh) {
+export function poseOrbit(cat: Companion, lookX: number, lookY: number, mesh: Mesh, rig: ReturnType<typeof createRig>) {
+  const { local, world, joints } = rig
+  let index = 0
+  function joint(parent: Float32Array, [x,y,z]: Point, pitch = 0, yaw = 0, roll = 0) {
+    const output = joints[index++] ??= new Float32Array(16)
+    matrix(local, quaternion(pitch,yaw,roll), x,y,z)
+    return multiplyMatrix(parent, local, output)
+  }
   const { time, run, gait, crouch, stride, progress, action, sleep } = cat
   const sit = cat.sit * (1-sleep)
   const { stretch, curl, fallen, spin, dizzy } = cat
@@ -38,7 +46,6 @@ export function poseOrbit(cat: Companion, lookX: number, lookY: number, mesh: Me
   const breath = sin(time*2.8) * (1-gait)
   const step = sin(stride)
   const bounce = gait * (2.6 + 3*run) * (step*step-.35)
-  const camera = matrix(new Float32Array(16), quaternion(cameraTilt), 0,0,0)
   const gather = cat.paw===0 ? liftPaw : 0
   const leap = 8*gather
   const hop = whirl*(1+2*sin(PI*spin*3)**2) + 4*rise
@@ -48,7 +55,6 @@ export function poseOrbit(cat: Companion, lookX: number, lookY: number, mesh: Me
   const pivot = joint(camera,[0,30+leap-5*fallen+vault+hop-2*landing,0],0,heading,0)
   const roll = 3.02*fallen + .14*landing - .12*rise + .24*wobble + .12*whirl + .11*liftPaw*cat.paw
   const root = joint(joint(pivot,[0,0,0],tumble+.09*whirl*cos(PI*6*spin),0,roll),[0,-30,0])
-  const local = new Float32Array(16), world = new Float32Array(16)
   function shape(parent: Float32Array, [x,y,z]: Point, [w,h,d]: Point, color: number,
     pitch = 0, roll = 0, glow = 0, taper = 0, softness = 0) {
     matrix(local, quaternion(pitch,0,roll), x,y,z,w,h,d)

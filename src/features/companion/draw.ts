@@ -50,7 +50,16 @@ export function drawCat(c: CanvasRenderingContext2D, cat: Companion, lookX: numb
     paint(color, undefined, 0, shape)
     c.restore()
   }
-  oval(-4*cat.fallen, -4, 30 - play * 8 + 25*cat.fallen, 5+2*cat.fallen, '#07091e99')
+  c.save()
+  c.translate(-4*cat.fallen, -4)
+  c.scale(38 - play*8 + 25*cat.fallen, 8 + 3*cat.fallen)
+  const shadow = c.createRadialGradient(0, 0, 0, 0, 0, 1)
+  shadow.addColorStop(0, '#030415b0')
+  shadow.addColorStop(.52, '#05061c72')
+  shadow.addColorStop(1, '#080c2400')
+  c.fillStyle = shadow
+  c.fillRect(-1, -1, 2, 2)
+  c.restore()
   if (!effectsOnly) drawFallback()
   function drawFallback() {
     const coat = c.createRadialGradient(-10, -67, 4, 0, -46, 50)

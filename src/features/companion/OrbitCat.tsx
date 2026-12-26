@@ -1,12 +1,13 @@
 import { useEffect, useRef } from 'react'
 import { drawCat } from './draw'
-import { createOrbitRenderer } from './renderer'
 import { clamp, Companion } from './motion'
 import { PointerTracker } from './pursuit'
 import './orbit.css'
 
 const size = 252
 const baseline = 168
+const ratio = 2
+type RendererFactory = typeof import('./renderer').createOrbitRenderer
 const pointerScale = () => innerWidth<768 ? .9 : 1.1
 
 export default function OrbitCat() {
@@ -18,13 +19,15 @@ export default function OrbitCat() {
     const context = overlay.getContext('2d')
     if (!context) return
     const ctx = context
-    let renderer = createOrbitRenderer(model)
+    let createRenderer: RendererFactory | undefined
+    let renderer: ReturnType<RendererFactory> | undefined
+    let loading = false
     const reduced = matchMedia('(prefers-reduced-motion: reduce)')
     let cat = new Companion()
     const tracker = new PointerTracker()
     const events = new AbortController()
     const options = { signal: events.signal, passive: true }
-    let frame = 0, last = 0, ratio = 1
+    let frame = 0, last = 0, restTimer = 0
     let pointer: { x: number, y: number } | null = null
     let modal = false, touchUntil = 0
     let overContent: boolean | undefined
@@ -35,7 +38,8 @@ export default function OrbitCat() {
 
     function hide() {
       cancelAnimationFrame(frame)
-      frame = last = touchUntil = 0
+      clearTimeout(restTimer)
+      frame = last = touchUntil = restTimer = 0
       pointer = null
       chasingMouse = false
       canvas.hidden = true
@@ -48,15 +52,25 @@ export default function OrbitCat() {
     }
 
     function schedule() {
-      if (pointer && !frame) frame = requestAnimationFrame(tick)
+      if (!pointer || frame || events.signal.aborted) return
+      clearTimeout(restTimer)
+      frame = requestAnimationFrame(tick)
+    }
+    // Fetch the 3D code on first contact. Allocate the context and mesh only
+    // for a visible companion. A failed import still leaves the canvas cat.
+    async function prepareRenderer() {
+      if (loading || renderer !== undefined || createRenderer || reduced.matches) return
+      loading = true
+      try {
+        createRenderer = (await import('./renderer')).createOrbitRenderer
+      } catch {
+        renderer = null
+      }
+      loading = false
+      schedule()
     }
     function measure() {
       overContent = undefined
-      const density = Math.min(Math.max(1.5, devicePixelRatio), 2)
-      ratio = density
-      if (overlay.width !== Math.round(size * density)) {
-        overlay.width = overlay.height = model.width = model.height = Math.round(size * ratio)
-      }
       schedule()
     }
     // Sample once when Orbit settles, and again if the page moves underneath.
@@ -70,11 +84,8 @@ export default function OrbitCat() {
         hide()
         return
       }
-      const resting = !cat.action && cat.idle > 1.5 && cat.speed < 1
-      if (last && resting && now - last < 32) {
-        schedule()
-        return
-      }
+      if (overlay.width !== size * ratio) overlay.width = overlay.height = model.width = model.height = size * ratio
+      if (renderer === undefined && createRenderer) renderer = createRenderer(model)
       const dt = last ? clamp((now - last) / 1000,.001,.05) : 1/60
       last = now
       canvas.hidden = false
@@ -95,14 +106,20 @@ export default function OrbitCat() {
       ctx.clearRect(0, 0, size, size)
       ctx.translate(size/2, baseline)
       ctx.scale(cat.scale, cat.scale)
-      drawCat(ctx, cat, renderer ? lookX : lookX * cat.facing, lookY, !!renderer)
+      // Keep the laser responsive without flashing the fallback during import.
+      if (renderer !== undefined) drawCat(ctx, cat, renderer ? lookX : lookX * cat.facing, lookY, !!renderer)
       renderer?.draw(cat, lookX, lookY, size, baseline)
-      schedule()
+      // Pointer events cancel the idle wait and request the very next frame.
+      if (!cat.action && cat.idle > 1.5 && cat.speed < 1) restTimer = window.setTimeout(schedule, 24)
+      else schedule()
     }
     function target(event: PointerEvent) {
       if (modal || reduced.matches || document.documentElement.hasAttribute('data-entry-loading')) return false
       const next = { x: event.clientX, y: event.clientY }
-      if (!pointer) cat = tracker.start(next,pointerScale(),innerWidth,innerHeight)
+      if (!pointer) {
+        cat = tracker.start(next,pointerScale(),innerWidth,innerHeight)
+        void prepareRenderer()
+      }
       if (pointer && cat.sleep>.5 && !cat.action && event.type==='pointermove') {
         wakingAt ??= pointer
         const distance = Math.hypot(next.x-wakingAt.x,next.y-wakingAt.y)
@@ -177,12 +194,16 @@ export default function OrbitCat() {
       if (event instanceof KeyboardEvent && !/Volume(Up|Down|Mute)$/.test(event.key || event.code)) return
       if (event instanceof MouseEvent && (event.target as Element).closest(interactive)) return
       cat.play('meow')
+      schedule()
     }
     function leave(event: PointerEvent) {
       if (event.pointerType === 'mouse') hide()
     }
     window.addEventListener('scroll', measure, options)
     window.addEventListener('resize', measure, options)
+    window.addEventListener('pointerover', event => {
+      if (event.pointerType === 'mouse') void prepareRenderer()
+    }, { ...options, once: true })
     window.addEventListener('pointermove', move, options)
     window.addEventListener('pointerdown', press, options)
     for (const event of ['mousedown','auxclick','contextmenu'] as const) {
@@ -199,7 +220,7 @@ export default function OrbitCat() {
       schedule()
     }, { signal: events.signal })
     model.addEventListener('webglcontextrestored', () => {
-      renderer = createOrbitRenderer(model)
+      renderer = undefined
       schedule()
     }, options)
     window.addEventListener('blur', hide, options)
@@ -212,6 +233,7 @@ export default function OrbitCat() {
     return () => {
       events.abort()
       renderer?.dispose()
+      clearTimeout(restTimer)
       cancelAnimationFrame(frame)
     }
   }, [])

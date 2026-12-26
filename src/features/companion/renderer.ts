@@ -1,4 +1,4 @@
-import { coat, poseOrbit } from './rig'
+import { coat, createRig, poseOrbit } from './rig'
 import { createSkin } from './skin'
 import { groundOffset } from './footwork'
 import type { Companion } from './motion'
@@ -24,7 +24,7 @@ void main(){
     if (contour > 0.) {
       gl_Position.xy += normal.xy * view.x * contour;
       gl_Position.z = .9;
-      color = vec4(.86,.87,1.,1.);
+      color = vec4(mix(vec3(.76,.87,1.), vec3(.91,.82,1.), normal.x*.5+.5),1.);
     }
     return;
   }
@@ -45,19 +45,20 @@ void main(){
   vec3 n = normalize(normal);
   vec3 light = normalize(vec3(-.45,.82,.62));
   float diffuse = max(0.,dot(n,light));
-  float rim = pow(1.-max(0.,n.z), 2.);
+  float rim = pow(1.-clamp(n.z,0.,1.), 1.8);
   float sheen = pow(max(0.,dot(n,normalize(light+vec3(0.,0.,1.)))), 16.);
   vec3 edge = mix(vec3(.39,.69,1.),vec3(.78,.51,1.),n.x*.5+.5);
-  vec3 shaded = color.rgb * (.62 + diffuse * .72) + edge * (rim*.30 + .038*sheen);
+  vec3 sky = mix(vec3(.047,.024,.085), vec3(.032,.064,.12), n.y*.5+.5);
+  vec3 shaded = color.rgb * (.62 + diffuse * .76) + sky * (.22 + .32 * diffuse)
+    + edge * (rim*.34 + .068*sheen);
   pixel = vec4(mix(shaded, color.rgb, color.a), 1.);
 }`
 
 export function createOrbitRenderer(canvas: HTMLCanvasElement) {
-  const gl = canvas.getContext('webgl2', { alpha: true, antialias: true, powerPreference: 'low-power' })
+  const gl = canvas.getContext('webgl2', { alpha: true, antialias: true })
   if (!gl) return null
 
   const program = gl.createProgram()!
-  const skin = createSkin()
   const surface = gl.createVertexArray(), details = gl.createVertexArray()
   const skinVertices = gl.createBuffer(), skinFaces = gl.createBuffer()
   const vertices = gl.createBuffer(), indices = gl.createBuffer(), transforms = gl.createBuffer()
@@ -80,12 +81,16 @@ export function createOrbitRenderer(canvas: HTMLCanvasElement) {
     return null
   }
   gl.useProgram(program)
+  const rig = createRig()
+  const skin = createSkin()
   const view = gl.getUniformLocation(program, 'view')
   const skinMode = gl.getUniformLocation(program, 'skin')
   const contour = gl.getUniformLocation(program, 'contour')
   gl.bindVertexArray(surface)
   gl.bindBuffer(gl.ARRAY_BUFFER, skinVertices)
   gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, skinFaces)
+  gl.bufferData(gl.ARRAY_BUFFER, skin.vertices.byteLength, gl.DYNAMIC_DRAW)
+  gl.bufferData(gl.ELEMENT_ARRAY_BUFFER, skin.faces.byteLength, gl.DYNAMIC_DRAW)
   for (const location of [0,7]) {
     gl.enableVertexAttribArray(location)
     gl.vertexAttribPointer(location, 3, gl.FLOAT, false, 24, location ? 12 : 0)
@@ -134,7 +139,7 @@ export function createOrbitRenderer(canvas: HTMLCanvasElement) {
         instances[offset++] = (color & 255) / 255
         instances[offset++] = emission
         instances[offset++] = taper
-      })
+      }, rig)
       const body = skin.build()
       gl.viewport(0, 0, canvas.width, canvas.height)
       gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT)
@@ -143,11 +148,11 @@ export function createOrbitRenderer(canvas: HTMLCanvasElement) {
       gl.bindVertexArray(surface)
       gl.vertexAttrib4f(5, (coat>>16)/255, ((coat>>8)&255)/255, (coat&255)/255, 0)
       gl.bindBuffer(gl.ARRAY_BUFFER, skinVertices)
-      gl.bufferData(gl.ARRAY_BUFFER, body.vertices, gl.STREAM_DRAW, 0, body.vertexCount*6)
-      gl.bufferData(gl.ELEMENT_ARRAY_BUFFER, body.faces, gl.STREAM_DRAW, 0, body.indexCount)
+      gl.bufferSubData(gl.ARRAY_BUFFER, 0, body.vertices, 0, body.vertexCount*6)
+      gl.bufferSubData(gl.ELEMENT_ARRAY_BUFFER, 0, body.faces, 0, body.indexCount)
       // Keep the expanded silhouette behind the whole coat so it never
       // outlines an individual joint or an overlapping paw.
-      gl.uniform1f(contour,2.25)
+      gl.uniform1f(contour,1.8)
       gl.cullFace(gl.FRONT)
       gl.drawElements(gl.TRIANGLES, body.indexCount, gl.UNSIGNED_SHORT, 0)
       gl.cullFace(gl.BACK)

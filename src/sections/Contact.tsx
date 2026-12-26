@@ -3,6 +3,7 @@ import { ArrowUp, ArrowUpRight, Check, Copy, Facebook, FileText, Github, Mail, M
 import ChapterBody from '@/features/chapters/ChapterBody'
 import SectionHeading from '@/components/SectionHeading'
 import { profile } from '@/data/profile'
+import logoMark from '@/assets/logo-mark.webp'
 
 export default function Contact() {
   const [copyStatus, setCopyStatus] = useState<'idle' | 'copied' | 'failed'>('idle')
@@ -56,7 +57,7 @@ export default function Contact() {
       </div>
       <footer className="footer">
         <a className="footer-brand" href="#home" aria-label="Zaneth, Home">
-          <img className="brand-logo" src="/branding/logo-mark.png" width="103" height="150" alt="" />ZANETH
+          <img className="brand-logo" src={logoMark} width="103" height="150" alt="" />ZANETH
         </a>
         <span>© {new Date().getFullYear()} {profile.name}</span>
         <a className="back-top text-link" href="#home">Back to Home <ArrowUp size={16} aria-hidden="true" /></a>

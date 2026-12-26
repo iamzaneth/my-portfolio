@@ -1,4 +1,5 @@
-html[data-entry-loading] { scrollbar-color: transparent transparent; }
+/* Reserve the chapter scrollbar before React mounts the full page. */
+html[data-entry-loading] { scrollbar-color: transparent transparent; scrollbar-gutter: stable; }
 
 html[data-entry-loading] #entry-loading {
   position: fixed;

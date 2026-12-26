@@ -66,13 +66,15 @@ export default function CosmicBackground({ motion }: { motion: ChapterMotionSour
     const bodies = planets.map(planet => ({ planet, body: element.querySelector<HTMLElement>('.' + planet.name)! }))
     const lighting = Array.from(element.querySelectorAll<HTMLElement>('.cosmic-atmosphere'))
     const groups = Array.from(element.querySelectorAll<SVGGElement>('.cosmic-landmark'))
-    const starfield = createStarfield(art, () => { previous = undefined; render(motion.current) })
+    const starfield = createStarfield(art, restore)
     const coarse = matchMedia('(pointer: coarse)')
     const narrow = matchMedia('(max-width: 1023px)')
     const reduced = matchMedia('(prefers-reduced-motion: reduce)')
     let width = 0
     let height = 0
     let compact = false
+    let lastDpr = 0
+    let still = false
     let previous: ChapterMotion | undefined
 
     function projectBodies(view: FlightView, light: number) {
@@ -90,7 +92,7 @@ export default function CosmicBackground({ motion }: { motion: ChapterMotionSour
     }
 
     function render(sample: ChapterMotion) {
-      if (!width || !height) return
+      if (!width || !height || document.hidden) return
       const { position, reading, velocity } = sample
       if (position !== previous?.position) {
         lighting.forEach((layer, index) => {
@@ -116,18 +118,30 @@ export default function CosmicBackground({ motion }: { motion: ChapterMotionSour
     }
 
     function refresh() {
-      width = art.clientWidth
-      height = art.clientHeight
-      compact = narrow.matches || coarse.matches
+      const nextWidth = art.clientWidth, nextHeight = art.clientHeight
+      const nextCompact = narrow.matches || coarse.matches
+      if (nextWidth === width && nextHeight === height && nextCompact === compact
+          && lastDpr === devicePixelRatio && still === reduced.matches) return
+      width = nextWidth
+      height = nextHeight
+      compact = nextCompact
+      lastDpr = devicePixelRatio
+      still = reduced.matches
       starfield.resize(width, height, compact)
+      previous = undefined
+      render(motion.current)
+    }
+    function restore() {
+      if (document.hidden) return
       previous = undefined
       render(motion.current)
     }
     refresh()
     const unsubscribe = motion.subscribe(render)
     const observer = typeof ResizeObserver === 'function' ? new ResizeObserver(refresh) : null
-    if (observer) observer.observe(art)
-    else window.addEventListener('resize', refresh)
+    observer?.observe(art)
+    window.addEventListener('resize', refresh)
+    document.addEventListener('visibilitychange', restore)
     coarse.addEventListener('change', refresh)
     reduced.addEventListener('change', refresh)
     return () => {
@@ -135,6 +149,7 @@ export default function CosmicBackground({ motion }: { motion: ChapterMotionSour
       starfield.dispose()
       observer?.disconnect()
       window.removeEventListener('resize', refresh)
+      document.removeEventListener('visibilitychange', restore)
       coarse.removeEventListener('change', refresh)
       reduced.removeEventListener('change', refresh)
     }

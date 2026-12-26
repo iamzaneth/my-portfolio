@@ -56,5 +56,11 @@ for (let j = 0; j < height; j++) {
     }
   }
 }
-await sharp(data, { raw: { width, height, channels: 4 } })
-  .webp({ quality: 92, alphaQuality: 95 }).toFile('src/features/cosmic/horizon.webp')
+// Both sizes use the same cloud field and rim so the projection survives rotation.
+for (const [suffix, targetWidth] of [['', width], ['-small', 1600]]) {
+  const { size } = await sharp(data, { raw: { width, height, channels: 4 } })
+    .resize(targetWidth)
+    .webp({ quality: 87, alphaQuality: 82, effort: 6, smartSubsample: true })
+    .toFile(`src/features/cosmic/horizon${suffix}.webp`)
+  console.log(`Horizon ${targetWidth}px: ${size} bytes`)
+}

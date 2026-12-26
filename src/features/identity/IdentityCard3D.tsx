@@ -1,6 +1,7 @@
-import { useId, useRef, useState, type PointerEvent } from 'react'
+import { useEffect, useId, useRef, useState, type PointerEvent } from 'react'
 import { Sparkles } from 'lucide-react'
 import { profile } from '@/data/profile'
+import portrait from '@/assets/avatar-portrait.webp'
 import { identityStyle, shellCorners, straightEdges, wellCorners } from './identityGeometry'
 import './identity-card.css'
 
@@ -16,7 +17,25 @@ const fields = [
 export default function IdentityCard3D() {
   const [flipped, setFlipped] = useState(false)
   const tilt = useRef<HTMLDivElement>(null)
+  const photo = useRef<HTMLImageElement>(null)
   const id = useId()
+
+  // Native lazy loading can fetch the next chapter while still on Home.
+  // Start slightly before the card enters the viewport, including on a deep link.
+  useEffect(() => {
+    const image = photo.current!
+    if (typeof IntersectionObserver !== 'function') {
+      image.src = portrait
+      return
+    }
+    const observer = new IntersectionObserver(entries => {
+      if (!entries.some(entry => entry.isIntersecting)) return
+      image.src = portrait
+      observer.disconnect()
+    }, { rootMargin: '-1px 0px' })
+    observer.observe(image.closest('section') ?? image)
+    return () => observer.disconnect()
+  }, [])
 
   function point(event: PointerEvent<HTMLButtonElement>) {
     if (event.pointerType !== 'mouse' || !matchMedia('(hover: hover) and (pointer: fine)').matches) return
@@ -49,7 +68,7 @@ export default function IdentityCard3D() {
               <div className="identity-shell identity-shell-back" aria-hidden="true" />
               <div className="identity-face identity-front" id={`${id}-front`} aria-hidden={flipped} inert={flipped}>
                 <div className="identity-portrait">
-                  <img src="/avatar-portrait.webp" width="720" height="964" loading="lazy" alt={`Portrait of ${profile.name}`} />
+                  <img ref={photo} width="720" height="964" decoding="async" alt={`Portrait of ${profile.name}`} />
                 </div>
                 <div className="identity-front-shading" aria-hidden="true" />
                 <div className="identity-front-content">
