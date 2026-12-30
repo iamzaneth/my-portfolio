@@ -1,4 +1,4 @@
-import { clamp, ease, ramp } from './spatialMath.ts'
+import { clamp, ease, ramp } from '../spatialMath.ts'
 
 const strokeDuration = 1.45
 

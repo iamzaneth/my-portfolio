@@ -1,4 +1,4 @@
-import type { Companion } from './motion.ts'
+import type { Companion } from './companion.ts'
 
 type Point = [number, number, number]
 const { sin, cos, PI } = Math

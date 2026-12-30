@@ -1,5 +1,5 @@
-import { Companion, type FlightGoal, type Point } from './motion.ts'
-import { clamp, ease, ramp } from './spatialMath.ts'
+import { Companion, type FlightGoal, type Point } from './companion.ts'
+import { clamp, ease, ramp } from '../spatialMath.ts'
 
 const distance = (a: Point, b: Point) => Math.hypot(a.x-b.x,a.y-b.y)
 const strokeDistance = 168

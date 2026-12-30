@@ -1,6 +1,6 @@
 import { coat, createRig, poseOrbit } from './rig'
 import { createSkin } from './skin'
-import type { Companion } from './motion'
+import type { Companion } from '../simulation/companion.ts'
 
 // The coat is a single dynamic mesh. Only facial details and accessories
 // use the instanced geometry.

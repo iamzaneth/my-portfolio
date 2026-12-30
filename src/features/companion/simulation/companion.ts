@@ -1,9 +1,10 @@
-import { clamp, ease, ramp } from './spatialMath.ts'
+import { clamp, ease, ramp } from '../spatialMath.ts'
 import { Spine } from './spine.ts'
+import { StrokeTracker } from './strokes.ts'
 import { Swim } from './swim.ts'
 import { Tail } from './tail.ts'
 
-export const duration = { pounce: .5, purr: 2.6, wobble: 1.95, meow: 1.1, wake: 2.8 }
+const duration = { pounce: .5, purr: 2.6, wobble: 1.95, meow: 1.1, wake: 2.8 }
 type Action = keyof typeof duration
 export type Point = { x: number, y: number }
 export type FlightGoal = Point & {
@@ -48,14 +49,7 @@ export class Companion {
   time = 0
   action: Action | null = null
   progress = 0
-  private axisX = 0
-  private axisY = 0
-  private startX = 0
-  private startY = 0
-  private extreme = 0
-  private turns = 0
-  private lastTurn = -Infinity
-  private briskTurns = 0
+  private strokes = new StrokeTracker()
   private lastGesture = -2
   anchor?: Point
   private swatX = 0
@@ -76,7 +70,8 @@ export class Companion {
     this.action = action
     this.impact = this.anchor = undefined
     this.spot = spot
-    this.progress = this.turns = this.briskTurns = this.idle = 0
+    this.progress = this.idle = 0
+    this.strokes.reset()
     if (action==='purr' || action==='wobble') {
       this.lastGesture = this.time
       // Preserve some of the incoming momentum even during a stationary trick.
@@ -138,50 +133,25 @@ export class Companion {
     return this.action==='wobble' ? ramp(.08,.15,this.progress)*(1-ramp(.53,.77,this.progress)) : 0
   }
 
-  // Learn the stroke axis from the first movement. Curved paths reset the
-  // gesture, so a slow circle cannot trigger a wobble.
   stroke(x: number, ms: number, y = 0) {
-    if (this.action || this.time-this.lastGesture<1.2) return
-    const dx = x-this.startX, dy = y-this.startY
-    const elapsed = ms-this.lastTurn
-    const cross = Math.abs(this.axisX*dy-this.axisY*dx)
-    if (elapsed>480 || cross>Math.max(9,this.extreme*.32)) {
-      this.turns = this.briskTurns = this.extreme = this.axisX = this.axisY = 0
-      this.startX = x
-      this.startY = y
-      this.lastTurn = ms
-      return
-    }
-    if (!this.extreme) {
-      const span = Math.hypot(dx,dy)
-      if (span<=12) return
-      this.axisX = dx/span
-      this.axisY = dy/span
-      this.lastTurn = ms
-    }
-    const along = this.axisX*dx+this.axisY*dy
-    this.extreme = Math.max(this.extreme,along)
-    if (this.extreme-along<12) return
-    this.briskTurns = this.extreme>=48 && elapsed<170 ? this.briskTurns+1 : 0
-    this.turns++
-    this.startX += this.axisX*this.extreme
-    this.startY += this.axisY*this.extreme
-    this.axisX *= -1
-    this.axisY *= -1
-    this.extreme -= along
-    this.lastTurn = ms
-    if (this.briskTurns>=3) {
-      this.play('wobble')
-      // Drift toward the middle of the shake, avoiding a jump to
-      // the last cursor extreme when the wobble starts.
-      const half = (this.extreme+along)/2
-      const dx = this.startX+this.axisX*half-this.x
-      const dy = this.startY+this.axisY*half-this.y
-      const distance = Math.max(1,Math.hypot(dx,dy))
-      const fraction = Math.min(52/distance, Math.max(.18,1-20/distance))
-      this.anchor = { x:this.x+dx*fraction, y:this.y+dy*fraction }
-    }
-    else if (this.turns>=3 && !this.briskTurns) this.play('purr')
+    if (this.action || this.time - this.lastGesture < 1.2) return
+    const gesture = this.strokes.sample(x, y, ms)
+    if (!gesture) return
+    this.play(gesture.action)
+    if (gesture.action !== 'wobble') return
+
+    // Drift toward the middle of the shake, away from the last cursor extreme.
+    const dx = gesture.x - this.x
+    const dy = gesture.y - this.y
+    const distance = Math.max(1, Math.hypot(dx, dy))
+    const fraction = Math.min(52 / distance, Math.max(.18, 1 - 20 / distance))
+    this.anchor = { x: this.x + dx * fraction, y: this.y + dy * fraction }
+  }
+
+  stopAction() {
+    this.action = null
+    this.anchor = this.impact = this.spot = undefined
+    this.progress = 0
   }
 
   step(dt: number, goal: FlightGoal, scale: number) {
@@ -192,30 +162,29 @@ export class Companion {
     for (let i=0; i<count; i++) this.advance(dt/count, goal, scale)
   }
 
-  private advance(dt: number, goal: FlightGoal, scale: number) {
-    this.time += dt
-    if (this.action) {
-      const before = this.progress
-      this.progress += dt / (this.action==='pounce' && this.paw===0 ? .62 : duration[this.action])
-      if (this.action==='pounce') {
-        // Integrate both impulses over their time windows, even at low frame rates.
-        const push = ramp(.035,.2,this.progress)-ramp(.035,.2,before)
-        const recoil = ramp(.44,.56,this.progress)-ramp(.44,.56,before)
-        const impulse = this.launch*push - (this.paw===0 ? 255 : 166)*recoil
-        this.vx += this.swatX*impulse
-        this.vy += this.swatY*impulse
-        if (before<.44 && this.progress>=.44) {
-          const x = this.displayX+this.swatX*46*this.scale
-          const y = this.displayY+this.swatY*46*this.scale
-          this.impact = this.spot && Math.hypot(this.spot.x-x,this.spot.y-y)<15*this.scale ? this.spot : { x,y }
-        }
-      }
-      if (this.progress >= 1) {
-        this.action = null
-        this.anchor = this.impact = undefined
-        this.progress = 0
+  private advanceAction(dt: number) {
+    if (!this.action) return
+    const before = this.progress
+    this.progress += dt / (this.action==='pounce' && this.paw===0 ? .62 : duration[this.action])
+    if (this.action==='pounce') {
+      // Integrate both impulses over their time windows, even at low frame rates.
+      const push = ramp(.035,.2,this.progress)-ramp(.035,.2,before)
+      const recoil = ramp(.44,.56,this.progress)-ramp(.44,.56,before)
+      const impulse = this.launch*push - (this.paw===0 ? 255 : 166)*recoil
+      this.vx += this.swatX*impulse
+      this.vy += this.swatY*impulse
+      if (before<.44 && this.progress>=.44) {
+        const x = this.displayX+this.swatX*46*this.scale
+        const y = this.displayY+this.swatY*46*this.scale
+        this.impact = this.spot && Math.hypot(this.spot.x-x,this.spot.y-y)<15*this.scale ? this.spot : { x,y }
       }
     }
+    if (this.progress >= 1) this.stopAction()
+  }
+
+  private advance(dt: number, goal: FlightGoal, scale: number) {
+    this.time += dt
+    this.advanceAction(dt)
 
     // The gaze leads the shoulders. Yaw is restricted to the front hemisphere
     // so a reversal turns the face through the camera without flipping the cat.
@@ -284,6 +253,15 @@ export class Companion {
     const depth = 1-.062*swim.burst+.018*Math.sin(this.time*1.42)
     this.scale = ease(this.scale, scale*depth, 4, dt)
 
+    this.updateGaze(dt, goal, drift)
+    this.idle = goal.moved || distance>3 || this.speed>7 || Math.abs(turn)+Math.abs(tilt)>.08 || this.action ? 0 : this.idle+dt
+    if (this.action==='wake') this.sleep = 1-ramp(.04,.35,this.progress)
+    else if (this.idle>5) this.sleep = ramp(5,6.6,this.idle)
+    else this.sleep = ease(this.sleep,0,10,dt)
+    this.tail.advance(this,dt)
+  }
+
+  private updateGaze(dt: number, goal: FlightGoal, drift: number) {
     // Follow a nearby moving light loosely. Let the eyes settle on it only
     // after a pause, without changing the course of the drifting body.
     this.still = goal.moved || !goal.spot ? 0 : this.still+dt
@@ -297,11 +275,5 @@ export class Companion {
       const close = (1-ramp(65,145,Math.hypot(x,y)))*(1-ramp(95,360,this.speed))
       this.focus = ease(this.focus,close*attention,tracking,dt)
     } else this.focus = ease(this.focus,0,13,dt)
-
-    this.idle = goal.moved || distance>3 || this.speed>7 || Math.abs(turn)+Math.abs(tilt)>.08 || this.action ? 0 : this.idle+dt
-    if (this.action==='wake') this.sleep = 1-ramp(.04,.35,this.progress)
-    else if (this.idle>5) this.sleep = ramp(5,6.6,this.idle)
-    else this.sleep = ease(this.sleep,0,10,dt)
-    this.tail.advance(this,dt)
   }
 }

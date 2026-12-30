@@ -1,5 +1,5 @@
-import { clamp, matrix, multiplyMatrix, quaternion, ramp } from './spatialMath.ts'
-import type { Companion } from './motion.ts'
+import { clamp, matrix, multiplyMatrix, quaternion, ramp } from '../spatialMath.ts'
+import type { Companion } from '../simulation/companion.ts'
 
 type Point = [number, number, number]
 type Mesh = (transform: Float32Array, color: number, emission: number, taper: number, softness: number, capsule?: boolean) => void

@@ -1,5 +1,5 @@
-import type { Companion } from './motion.ts'
-import { clamp, ease, matrix, multiplyMatrix, quaternion, ramp } from './spatialMath.ts'
+import type { Companion } from './companion.ts'
+import { clamp, ease, matrix, multiplyMatrix, quaternion, ramp } from '../spatialMath.ts'
 
 type Point = [number, number, number]
 const { sin, cos, tanh } = Math

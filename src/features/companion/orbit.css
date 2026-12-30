@@ -2,8 +2,6 @@
   position: fixed;
   top: 0;
   left: 0;
-  width: 252px;
-  height: 252px;
   z-index: 51;
   pointer-events: none;
 }

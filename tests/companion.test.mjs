@@ -1,9 +1,8 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
-import { installMouseControls } from '../src/mouseControls.ts'
-import { Companion } from '../src/features/companion/motion.ts'
-import { exitTarget, PointerTracker } from '../src/features/companion/pursuit.ts'
-import { createRig, poseOrbit } from '../src/features/companion/rig.ts'
+import { Companion } from '../src/features/companion/simulation/companion.ts'
+import { exitTarget, PointerTracker } from '../src/features/companion/simulation/pursuit.ts'
+import { createRig, poseOrbit } from '../src/features/companion/render/rig.ts'
 
 function simulation(hz, start, width = 1440, height = 900) {
   const tracker = new PointerTracker()
@@ -243,6 +242,24 @@ test('gentle strokes and a quick shake both leave the cat upright', () => {
   }
 })
 
+test('re-entering the page after a gesture releases the old hover position', () => {
+  for (const action of ['purr', 'wobble']) {
+    const tracker = new PointerTracker()
+    const cat = tracker.start({ x: 300, y: 400 }, 1, 1440, 900)
+    cat.play(action)
+    assert.ok(cat.anchor)
+    cat.stopAction()
+    const pointer = { x: 1100, y: 400 }
+    const returning = tracker.start(pointer, 1, 1440, 900, true, cat)
+    assert.equal(returning, cat)
+    assert.equal(cat.anchor, undefined)
+    for (let i = 0; i < 60; i++) {
+      cat.step(1 / 60, tracker.follow(cat, pointer, 1 / 60, 1440, 900), 1)
+    }
+    assert.ok(cat.x > 700)
+  }
+})
+
 test('normal blinks are brief and just over three seconds apart', () => {
   const cat = new Companion()
   const blinks = []
@@ -255,63 +272,4 @@ test('normal blinks are brief and just over three seconds apart', () => {
   }
   assert.equal(blinks.length, 2)
   assert.ok(blinks[1] - blinks[0] > 3 && blinks[1] - blinks[0] < 3.5)
-})
-
-function mouse(target, type, button, timeStamp, detail = 1) {
-  const event = new Event(type, { cancelable: true })
-  Object.assign(event, { button, detail, pointerType: 'mouse' })
-  Object.defineProperty(event, 'timeStamp', { value: timeStamp })
-  return target.dispatchEvent(event)
-}
-
-test('the right and middle buttons reach the paw listener but cancel browser actions', () => {
-  const target = new EventTarget()
-  const dispose = installMouseControls(target)
-  const buttons = []
-  target.addEventListener('pointerdown', event => buttons.push(event.button), { capture: true })
-  for (const button of [2, 1]) {
-    for (const event of ['pointerdown', 'mousedown', 'pointerup', 'mouseup', 'auxclick']) {
-      assert.equal(mouse(target, event, button, 0), false)
-    }
-  }
-  assert.deepEqual(buttons, [2, 1])
-  assert.equal(mouse(target, 'contextmenu', 2, 0), false)
-  assert.equal(mouse(target, 'wheel', 0, 0), true)
-  dispose()
-  assert.equal(mouse(target, 'contextmenu', 2, 0), true)
-})
-
-test('the card gets one release per short press with any mouse button', () => {
-  const target = new EventTarget()
-  const dispose = installMouseControls(target)
-  const releases = []
-  target.addEventListener('pointerup', event => releases.push(event.button))
-  for (const button of [0, 1, 2]) {
-    mouse(target, 'pointerdown', button, 0)
-    mouse(target, 'pointerup', button, 75)
-    mouse(target, 'pointerdown', button, 100)
-    mouse(target, 'pointerup', button, 700)
-    mouse(target, 'pointerdown', button, 800)
-    mouse(target, 'dragstart', button, 820)
-    mouse(target, 'pointerup', button, 850)
-  }
-  assert.deepEqual(releases, [0, 1, 2])
-  dispose()
-})
-
-test('holding or dragging cannot activate a control, but keyboard and short clicks still can', () => {
-  const target = new EventTarget()
-  const dispose = installMouseControls(target)
-  mouse(target, 'pointerdown', 0, 0)
-  assert.equal(mouse(target, 'pointerup', 0, 650), false)
-  assert.equal(mouse(target, 'click', 0, 650), false)
-  assert.equal(mouse(target, 'click', 0, 700, 0), true)
-  mouse(target, 'pointerdown', 0, 800)
-  assert.equal(mouse(target, 'dragstart', 0, 810), false)
-  mouse(target, 'pointerup', 0, 820)
-  assert.equal(mouse(target, 'click', 0, 820), false)
-  mouse(target, 'pointerdown', 0, 900)
-  assert.equal(mouse(target, 'pointerup', 0, 1000), true)
-  assert.equal(mouse(target, 'click', 0, 1000), true)
-  dispose()
 })

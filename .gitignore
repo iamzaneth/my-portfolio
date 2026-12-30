@@ -15,8 +15,14 @@ dist-ssr
 *.tsbuildinfo
 .vite/
 .cache/
-/reports/
+
+# Local verification artifacts
 /.tmp/
+/screenshots/
+/reports/
+/playwright-report/
+/test-results/
+/coverage/
 
 # Editor directories and files
 .vscode/*

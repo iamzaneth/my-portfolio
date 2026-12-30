@@ -1,5 +1,5 @@
-import type { Companion } from './motion.ts'
-import { ramp } from './spatialMath.ts'
+import type { Companion } from '../simulation/companion.ts'
+import { ramp } from '../spatialMath.ts'
 
 const star = new Path2D('M0 -1 Q.1 -.1 .85 0 Q.1 .1 0 1 Q-.1 .1 -.85 0 Q-.1 -.1 0 -1')
 const palette = ['#b7dfff', '#f5f0ff', '#cfbaff']

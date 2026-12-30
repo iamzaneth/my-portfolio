@@ -1,5 +1,5 @@
-import type { Companion } from './motion'
-import { clamp, ramp } from './spatialMath'
+import type { Companion } from '../simulation/companion.ts'
+import { clamp, ramp } from '../spatialMath.ts'
 
 type Paint = string | CanvasGradient
 const { sin, cos, PI } = Math
