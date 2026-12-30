@@ -1,3 +1,5 @@
+import { useEffect } from 'react'
+import { installMouseControls } from './mouseControls'
 import OrbitCat from '@/features/companion/OrbitCat'
 import Navbar from '@/components/Navbar'
 import { chapters } from '@/features/chapters/chapters'
@@ -13,6 +15,7 @@ import Contact from '@/sections/Contact'
 const stations = { home: Hero, about: About, skills: Skills, projects: Projects, contact: Contact }
 
 export default function App() {
+  useEffect(installMouseControls, [])
   const { chapter, motion } = useChapterNavigation()
 
   return (

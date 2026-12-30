@@ -154,8 +154,11 @@ export default function OrbitCat() {
       if (!event.buttons) cat.stroke(event.clientX, performance.now(), event.clientY)
     }
     function press(event: PointerEvent) {
-      // Native scrolling cancels pointerup, so only completed taps summon Orbit.
-      if ((event.pointerType === 'touch') !== (event.type === 'pointerup')) return
+      // Only completed primary clicks and taps trigger a swat. The other
+      // buttons are reserved for Orbit at the start of the press.
+      if (event.type==='pointerdown') {
+        if (event.pointerType!=='mouse' || (event.button!==1 && event.button!==2)) return
+      } else if (event.button!==0) return
       if (event.pointerType === 'touch') {
         if ((event.target as Element).closest(interactive)) return
         if (pointer && Math.hypot(event.clientX - cat.displayX, event.clientY - cat.displayY) < 65 && !reduced.matches) {
@@ -170,13 +173,6 @@ export default function OrbitCat() {
         cat.paw = event.button===1 ? 0 : event.button===2 ? -1 : 1
         cat.play('pounce', { x:event.clientX, y:event.clientY })
       }
-    }
-    // Browsers start autoscroll on mousedown, open links on auxclick
-    // and show the context menu at different points in a right click.
-    function reservePawButtons(event: MouseEvent) {
-      if (modal || reduced.matches || document.documentElement.hasAttribute('data-entry-loading')) return
-      if ('pointerType' in event && event.pointerType !== 'mouse') return
-      if (event.button === 1 || event.button === 2) event.preventDefault()
     }
     function meow(event: MouseEvent | KeyboardEvent) {
       if (modal || reduced.matches || !pointer || exiting) return
@@ -201,10 +197,7 @@ export default function OrbitCat() {
       if (event.pointerType === 'mouse') void prepareRenderer()
     }, { ...options, once: true })
     window.addEventListener('pointermove', move, options)
-    window.addEventListener('pointerdown', press, options)
-    for (const event of ['mousedown','auxclick','contextmenu'] as const) {
-      window.addEventListener(event, reservePawButtons, { capture: true, signal: events.signal })
-    }
+    window.addEventListener('pointerdown', press, { ...options, capture: true })
     window.addEventListener('pointerup', press, options)
     window.addEventListener('keydown', meow, options)
     window.addEventListener('dblclick', meow, options)

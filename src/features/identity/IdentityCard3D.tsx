@@ -19,6 +19,7 @@ export default function IdentityCard3D() {
   const tilt = useRef<HTMLDivElement>(null)
   const photo = useRef<HTMLImageElement>(null)
   const id = useId()
+  const flip = () => setFlipped(current => !current)
 
   // Native lazy loading can fetch the next chapter while still on Home.
   // Start slightly before the card enters the viewport, including on a deep link.
@@ -105,7 +106,10 @@ export default function IdentityCard3D() {
           Face content stays semantic sibling content, outside button semantics. */}
       <button className="identity-flip" type="button" aria-label="Flip card: Zaneth identity" aria-pressed={flipped}
         aria-describedby={`${id}-state`} aria-controls={`${id}-front ${id}-back`}
-        onClick={() => setFlipped(current => !current)}
+        onClick={flip}
+        onPointerUp={event => {
+          if (event.pointerType === 'mouse' && (event.button === 1 || event.button === 2)) flip()
+        }}
         onPointerMove={point} onPointerLeave={resetTilt} onPointerCancel={resetTilt} onBlur={resetTilt} />
       <span className="sr-only" id={`${id}-state`} role="status">{flipped ? 'Back: personal and technical details.' : 'Front: portrait and identity.'}</span>
     </div>
