@@ -25,38 +25,42 @@ export class Tail {
   private base = new Bend()
   private middle = new Bend()
   private tip = new Bend()
-  private pitch = new Bend(1.16)
+  private pitch = new Bend(.28)
+  private pitchTip = new Bend(.28)
   private tuck = new Bend()
-  private back = 0
-  private settle?: number
+  private swingX = new Bend()
+  private swingY = new Bend()
   private readonly path = Array.from({length:links+1}, ():Point => [0,0,0])
 
-  advance(cat: Companion, dt: number, angularVelocity: number) {
-    const { time, stride, gait, run, action, progress } = cat
-    this.back = mix(this.back,cat.backing ? 1 : 0,1-Math.exp(-12*dt))
-    this.settle = mix(this.settle ?? cat.sit,cat.sit,1-Math.exp(-6*dt))
-    const sway = .25*sin(time*3.05) + .12*sin(time*4.9)
-    const balance = .62*Math.tanh(angularVelocity*.24)*(1-.36*cat.crouch)
-    const step = (.18+.09*this.back)*gait*sin(stride-.5)
-    // A pair of small flicks travels to the tip even when resting.
-    const flick = Math.max(0,cos(time*2.25))**8*sin(time*18)
-    const play = action==='pounce' ? sin(PI*progress) : 0
-    this.base.advance(balance+step+sway*(1-.65*gait),25,dt)
-    this.middle.advance(this.base.angle+.09*sin(time*3.4)+.14*flick,19,dt)
-    this.tip.advance(this.middle.angle+.32*flick+.28*play,16,dt)
-    this.pitch.advance(1.16 - .23*gait - .81*run + .14*this.back + .22*play-.76*cat.pawLift,18,dt)
-    this.tuck.advance(cat.curl,action==='roll' ? 20 : 18,dt)
+  advance(cat: Companion, dt: number) {
+    const { time, swim } = cat
+    const sway = (.28-.16*swim.effort)*sin(time*2.3)
+    const flick = Math.max(0,cos(time*1.45))**8*sin(time*13)
+    // On a fast bend the inertial sweep takes over from the small local
+    // counterbalance, keeping the tail clear of the trailing paws.
+    const sweep = Math.hypot(cat.spine.swingX,cat.spine.swingY)
+    const bend = (.5*Math.tanh(cat.turning*.22) - .25*cat.slip)*(1-.72*sweep)
+    this.base.advance(bend+sway,21,dt)
+    this.middle.advance(this.base.angle+.13*sin(time*2.8),14,dt)
+    this.tip.advance(this.middle.angle+.27*flick,10,dt)
+    // A dive lifts the hips first. The tip stays on the previous trajectory.
+    const lift = .31-.13*swim.glide-.48*Math.tanh(cat.tiltRate*.26)+.18*sin(time*2.18-2.2)
+    this.pitch.advance(lift+.16*swim.gather+.38*swim.brake-.18*cat.pawLift,16,dt)
+    this.pitchTip.advance(this.pitch.angle+.23*sin(time*2.6),9,dt)
+    this.tuck.advance(Math.max(.18*swim.gather,.46*cat.affection),20,dt)
+    // Store the tip's momentum in screen space so it trails the pelvis
+    // through a reversal and is the last part to settle.
+    this.swingX.advance(cat.spine.swingX,12,dt)
+    this.swingY.advance(cat.spine.swingY,12,dt)
   }
 
-  pose(cat: Companion, hips: Point, whirl: number, stagger: number) {
-    const { time, stride, gait, run, sleep, fallen, spin } = cat
+  pose(cat: Companion) {
+    const { time, swim, sleep, adrift } = cat
+    const { pelvis } = cat.spine
+    const spread = .68*Math.hypot(cat.spine.swingX,cat.spine.swingY)*(1-sleep)
     const curl = Math.min(1,Math.max(0,this.tuck.angle))
-    const rest = mix(this.settle ?? cat.sit,1,sleep)
-    const tipWave = sin(time*3.3) + .45*sin(time*6.4)
-    const extended = Math.min(1,spin*4)
-    const chase = cat.action==='pounce' ? sin(PI*cat.progress) : 0
-    let [x,y,z] = hips
-    z -= 8
+    const chase = cat.action==='pounce' ? sin(2*PI*cat.progress) : cat.stretch*.52
+    let x = 0, y = 0, z = -7
     const first = this.path[0]
     first[0] = x
     first[1] = y
@@ -64,36 +68,38 @@ export class Tail {
     for (let i=1; i<=links; i++) {
       const u = (i-.5)/links
       const bend = (1-u)**2*this.base.angle + 2*u*(1-u)*this.middle.angle + u*u*this.tip.angle
-      // Integrate the direction, not the position, to keep the tail the
-      // same length as it uncurls from a hook into a running counterweight.
-      const hook = (1.05+.38*sin(time*3.1-2*u)+.3*this.back)*(1-run)
-      const tipCurl = (1-run)*(.52*cat.crouch+.14*this.back)*u**4
-      const lift = this.pitch.angle + (u-.44)*hook + tipCurl + .16*gait*cos(stride-u*3)
-        + .17*tipWave*u*u + .48*stagger*sin(PI*spin+time*9-u*3)
-      const sway = bend + u*u*(.14*sin(time*4-u*3)+.26*chase)
+      // Integrate the tangent so turns and travelling waves preserve length.
+      const hook = (.58-.36*swim.glide)*u*u
+      const wave = sin(time*2.18-2.2-u*4.7)*(.21+.12*swim.effort)
+      const lift = mix(this.pitch.angle,this.pitchTip.angle,u)+hook+wave
+      const sway = bend + u*u*(.19*sin(time*3.7-u*3)+.26*chase)
       let dx = sin(sway), dy = sin(lift)*cos(sway), dz = -cos(lift)*cos(sway)
-
-      // Sweep across the ground on sitting, then wrap along the flank.
-      const sweep = mix(.91+.43*u+.15*sin(time*2.6-u*2), 1.32+2.46*u, sleep)
-      const twitch = (1-.76*sleep)*(this.tip.angle-this.middle.angle)
-      dx = mix(dx,sin(sweep+twitch),rest)
-      // Limit the downward pull while the hips are still high.
-      dy = mix(dy,.64*Math.tanh((3.5-y)*.36)+u**4*(.12+.24*tipWave+twitch),rest)
-      dz = mix(dz,-cos(sweep+twitch),rest)
-      // Sweep around the flank before tucking under the belly. Opposing
-      // directions would otherwise cancel and flip the links mid-roll.
+      // Wrap the tail under the floating body when dozing.
+      const sweep = .38+2.6*u
+      dx = mix(dx,.36*sin(sweep),sleep)
+      dy = mix(dy,-sin(sweep),sleep)
+      dz = mix(dz,-cos(sweep),sleep)
+      // Sweep around the flank as the body tucks.
       dx = mix(dx,.28*cos(PI*u),curl) + .45*sin(PI*curl)
       const wrap = u*PI-.6
       dy = mix(dy,-cos(wrap),curl)
       dz = mix(dz,sin(wrap),curl)
-      // Trail the hips through a fast spin and gradually straighten on exit.
-      const arc = mix(.52,.43-2.17*u + .28*sin(PI*spin*6-u*3),extended)
-      dx = mix(dx,sin(arc),whirl)
-      dy = mix(dy,mix(1.25,.38+.27*sin(PI*spin*6-u*3),extended),whirl)
-      dz = mix(dz,-cos(arc),whirl)
-      dx = mix(dx,.08*sin(time*7-u*4),fallen)
-      dy = mix(dy,.39-.69*u+.09*u*sin(time*7-u*4),fallen)
-      dz = mix(dz,-1,fallen)
+      dx = mix(dx,.08*sin(time*7-u*4),adrift)
+      dy = mix(dy,.39-.69*u+.09*u*sin(time*7-u*4),adrift)
+      dz = mix(dz,-1,adrift)
+      // The free end sweeps farther than the base, preserving link length.
+      const swing = (.22+.86*u)*(1-sleep)
+      const sx = swing*mix(cat.spine.swingX,this.swingX.angle,u)
+      const sy = swing*mix(cat.spine.swingY,this.swingY.angle,u)
+      dx += pelvis[0]*sx+pelvis[1]*sy
+      dy += pelvis[4]*sx+pelvis[5]*sy
+      dz += pelvis[8]*sx+pelvis[9]*sy
+      // The stronger the swing, the closer the tail stays to the plane
+      // of flight, even while the hips are rotating out of that plane.
+      const depth = spread*(pelvis[2]*dx+pelvis[6]*dy+pelvis[10]*dz)
+      dx -= pelvis[2]*depth
+      dy -= pelvis[6]*depth
+      dz -= pelvis[10]*depth
       const length = linkLength/Math.max(.001,Math.hypot(dx,dy,dz))
       x += dx*length
       y += dy*length

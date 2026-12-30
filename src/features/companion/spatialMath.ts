@@ -1,3 +1,10 @@
+export const clamp = (x: number, low: number, high: number) => Math.max(low, Math.min(high, x))
+export const ease = (x: number, target: number, rate: number, dt: number) => target + (x - target) * Math.exp(-rate * dt)
+export function ramp(a: number, b: number, time: number) {
+  const p = clamp((time-a)/(b-a),0,1)
+  return p*p*(3-2*p)
+}
+
 type Quaternion = { x: number; y: number; z: number; w: number }
 
 export function quaternion(x = 0, y = 0, z = 0): Quaternion {

@@ -1,5 +1,5 @@
-import { clamp, ramp, type Companion } from './motion'
-import { depthScale, groundOffset } from './footwork'
+import type { Companion } from './motion'
+import { clamp, ramp } from './spatialMath'
 
 type Paint = string | CanvasGradient
 const { sin, cos, PI } = Math
@@ -10,14 +10,10 @@ const ear = new Path2D('M-30 -8 Q-33 -36 -28 -37 Q-23 -38 -8 -19Z')
 const pink = new Path2D('M-27 -14 Q-29 -31 -26 -31 L-14 -19Z')
 
 export function drawCat(c: CanvasRenderingContext2D, cat: Companion, lookX: number, lookY: number, effectsOnly = false) {
-  const { time: t, stride, run, sit, sleep, progress: p, action } = cat
+  const { time: t, swim, sleep, progress: p, action } = cat
   const play = sin(PI * p)
   const leap = cat.strike
-  const happy = action === 'purr' ? play : 0
-  const tumble = action === 'roll' ? play : 0
-  const side = (1 - sit) * (1 - sleep)
-  const breath = sin(t * 2.5) * (1 - run)
-  const bob = breath - Math.abs(sin(stride)) * 6 * run
+  const happy = cat.affection
   c.lineCap = c.lineJoin = 'round'
 
   function paint(fill: Paint, outline?: string, thickness = 1.5, shape?: Path2D) {
@@ -50,70 +46,66 @@ export function drawCat(c: CanvasRenderingContext2D, cat: Companion, lookX: numb
     paint(color, undefined, 0, shape)
     c.restore()
   }
-  c.save()
-  c.translate(-4*cat.fallen, -4)
-  c.scale(38 - play*8 + 25*cat.fallen, 8 + 3*cat.fallen)
-  const shadow = c.createRadialGradient(0, 0, 0, 0, 0, 1)
-  shadow.addColorStop(0, '#030415b0')
-  shadow.addColorStop(.52, '#05061c72')
-  shadow.addColorStop(1, '#080c2400')
-  c.fillStyle = shadow
-  c.fillRect(-1, -1, 2, 2)
-  c.restore()
   if (!effectsOnly) drawFallback()
   function drawFallback() {
-    const coat = c.createRadialGradient(-10, -67, 4, 0, -46, 50)
+    const coat = c.createRadialGradient(-10, -18, 4, 0, 0, 40)
     coat.addColorStop(0, '#5754a7')
     coat.addColorStop(.6, '#29285d')
     coat.addColorStop(1, dark)
     c.save()
-    c.scale(cat.facing, 1)
-    c.translate(0, -32 - 16 * tumble)
-    if (tumble) c.rotate(cat.somersault)
-    if (cat.fallen) c.rotate(cat.fallen*PI)
-    if (cat.spin) c.scale(cos(4*PI*cat.spin),1)
-    c.translate(0, 32)
-
-    // Project the same articulated tail when WebGL is unavailable.
-    const tail = cat.tail.pose(cat,[0,29-16*sit,-11],sin(PI*cat.spin),0)
+    const { tuck, reach, climb, breath } = cat.spine.pose(cat)
+    const { chest, pelvis, root, waist } = cat.spine
+    function project(frame: Float32Array, x: number, y: number, z: number): [number, number] {
+      return [
+        frame[12]+frame[0]*x+frame[4]*y+frame[8]*z,
+        -frame[13]-frame[1]*x-frame[5]*y-frame[9]*z,
+      ]
+    }
+    const tail = cat.tail.pose(cat)
     for (const outline of [true,false]) {
       for (let i=1;i<tail.length;i++) {
         const a = tail[i-1], b = tail[i]
         c.beginPath()
-        c.moveTo(a[2]-a[0]*.72,-a[1])
-        c.lineTo(b[2]-b[0]*.72,-b[1])
+        c.moveTo(...project(pelvis,...a))
+        c.lineTo(...project(pelvis,...b))
         c.strokeStyle = outline ? rim : dark
         c.lineWidth = (outline ? 11 : 8)-3*i/tail.length
         c.stroke()
       }
     }
 
-    const shoulder = 14 * side * (1-.55*cat.curl)
-    const bodyY = -24 + bob*(1-cat.curl) + 9 * sleep + 6*cat.stretch
     function leg(front: boolean, far: boolean) {
-      const phase = stride + (far ? PI : 0) + (front ? 0 : PI * .78)
-      const hip = (front ? shoulder : -15) + (far ? 1 : -1) * (front ? 8 : 4) * sit
-      const paw = front && (cat.paw===0 || (cat.paw===1)===far) ? leap : 0
-      const x = (hip + cos(phase) * (7+7*run)*cat.gait - paw * hip + (front ? 20*cat.stretch : 0))*(1-.55*cat.curl)
-      const y = -6 - Math.max(0, sin(phase)) * cat.gait * 12 + paw * 16 - 10*cat.curl
+      const frame = front ? chest : pelvis
+      const side = far ? 1 : -1
+      const target = swim.paws[(far ? 2 : 0)+(front ? 1 : 0)]
+      const swatting = front && (cat.paw===0 || (cat.paw===1)===far)
+      const swat = swatting ? leap : 0
+      const extend = front ? cat.stretch : action==='wake' ? cat.stretch : 0
+      const z = target.z*(1-tuck) + swat*11 + (front ? 12 : -8)*extend - (front ? 17*climb*reach : 0)
+      const height = target.y + swat*14 + 10*extend + (swatting ? 22*cat.pawLift : 0)
+      const [x,y] = project(frame,side*(9+(front ? 10*climb : 0))+target.x,height,z)
+      const [ax,ay] = project(frame,side*9,0,0)
+      const [kx,ky] = project(frame,side*9,height*.65,front ? -4 : 6)
       const fur = far ? '#222149' : '#353372'
-      line(hip, bodyY, hip + (front ? -4 : 6), y - 7, x, y, lavender, 15)
-      line(hip, bodyY, hip + (front ? -4 : 6), y - 7, x, y, fur, 12)
+      line(ax,ay,kx,ky,x,y,lavender,15)
+      line(ax,ay,kx,ky,x,y,fur,12)
     }
     leg(false, true)
-
-    oval(-2, bodyY, 21 + side * 7 + sleep * 9, 22 - sleep * 9, coat, rim)
-    if (sit > .05) {
-      oval(12, -12, 11 * sit, 10 * sit, '#333064')
-      oval(-13, -12, 11 * sit, 10 * sit, '#333064')
-    }
-    if (sit < .5) leg(false, false)
     leg(true, true)
+    const [wx,wy] = project(root,...waist)
+    const [hx,hy] = project(pelvis,0,0,0)
+    const [cx,cy] = project(chest,0,0,0)
+    line(hx,hy,wx,wy,cx,cy,rim,36+6*tuck)
+    line(hx,hy,wx,wy,cx,cy,coat,33+6*tuck)
+    leg(false, false)
     leg(true, false)
 
     // The head leads each turn, with an independent eye line and ear twitch.
-    c.translate(shoulder + 2 * leap, -51 + bob + 7 * side + 26 * sleep + 19*cat.stretch + 12*cat.curl)
-    c.rotate(.05 * breath + .23 * happy * sin(p * 4 * PI) - .19 * sleep - .12 * leap)
+    const fx = chest[8]
+    const [headX,headY] = project(chest,cat.glance*4,16-5*reach-7*tuck,10+3*reach+2*leap)
+    c.translate(headX, headY)
+    const lean = .48*Math.atan2(chest[4],Math.max(.25,chest[5]))
+    c.rotate(lean - .28*cat.yawn - (action==='meow' ? .3*play : 0) + .05*breath + .23*happy*sin(p*4*PI) - .19*sleep - .12*leap)
     oval(0, 20, 18, 5.5, '#7677ec', '#a8dfff')
     const fur = c.createRadialGradient(-8, -14, 2, 0, 0, 33)
     fur.addColorStop(0, '#494588')
@@ -129,16 +121,28 @@ export function drawCat(c: CanvasRenderingContext2D, cat: Companion, lookX: numb
     }
     oval(0, 0, 34, 23.5, fur, rim)
     if (sleep < .65) glyph(0, 26, 5, '#ffdf8f')
-    c.translate(lookX * 4 + side * 5, lookY * 2)
+    const focus = cat.focus*(1-sleep)*(1-tuck)
+    const eyeX = lookX*(1-focus) + focus*Math.tanh((cat.gazeX-headX)/32)
+    const eyeY = lookY*(1-focus) + focus*Math.tanh((cat.gazeY-headY)/32)
+    c.translate(eyeX*5 + fx*5*(1-focus), eyeY*3)
     glyph(0, -14, 5.5, '#ffe299')
-    const blink = t % 3.9 > 3.74
+    const blink = action!=='pounce' && cat.dizzy<.4 && cat.blink<.4
     for (const sign of [-1, 1]) {
       const x = 13 * sign
-      if (sleep > .38 || happy > .22 || cat.curl > .6 || blink) {
+      if (sleep > .38 || cat.yawn>.35 || happy > .22 || blink) {
         line(x - 6, 3, x, happy > .22 ? -4 : 10, x + 6, 3, '#aeebff', 2.4)
+      } else if (cat.dizzy>.4) {
+        c.beginPath()
+        for (let i=0;i<=28;i++) {
+          const a = i*.49 + p*16
+          c.lineTo(x+.26*i*cos(a),2+.26*i*sin(a))
+        }
+        c.strokeStyle = '#ffcf65'
+        c.lineWidth = 1.5
+        c.stroke()
       } else {
         oval(x, 2, 7.6, 8.4, '#77edff', '#151733')
-        oval(x + lookX * 2, 1 + lookY * 2, 4.6, 6.4, '#11142f')
+        oval(x + eyeX * 2, 1 + eyeY * 2, 4.6, 6.4, '#11142f')
         oval(x - 2, -2, 2.25, 2.25, '#fff')
         oval(x + 3, 5, 1, 1, '#fff')
       }
@@ -147,42 +151,41 @@ export function drawCat(c: CanvasRenderingContext2D, cat: Companion, lookX: numb
       for (const y of [4, 10]) line(sign * 26, y, sign * 32, y, sign * 39, y + (y - 7), rim, 1.1)
     }
     oval(0, 7, 2.6, 1.8, '#ffbdd5')
-    if (action==='loading') for (let i=0;i<8;i++) {
-      const a = i*PI/4+t*6
-      oval(6*cos(a),-12+6*sin(a),.8+i*.14,.8+i*.14,'#fff')
-    }
+    const mouth = action==='meow' ? play : cat.yawn
+    if (mouth>.05) oval(0,13,4,5*mouth,'#f884ac')
     c.restore()
   }
 
-  if (action==='pounce' && p>.4) {
-    const u = (p-.4)/.6
-    const x = 43*sin(cat.yaw), y = 43*depthScale*cos(cat.yaw)-groundOffset
+  if (action==='pounce' && cat.impact) {
+    // Keep the glint where the paw hit, even as the cat recoils.
+    const u = (p-.44)/.56
     c.save()
-    c.globalAlpha = 1-u
-    c.strokeStyle = '#ffde93'
+    c.translate((cat.impact.x-cat.displayX)/cat.scale,(cat.impact.y-cat.displayY)/cat.scale)
+    c.globalAlpha = .8*(1-u)**2
+    c.strokeStyle = '#ffe4a6'
     c.beginPath()
-    c.ellipse(x,y,7+u*36,3+u*13,0,0,2*PI)
+    c.arc(0,0,6+u*23,0,2*PI)
     c.stroke()
-    c.globalAlpha = 1-ramp(.05,.36,u)
-    for (let i=0;i<8;i++) {
-      const a = i*PI/4
-      line(x+9*cos(a),y+5*sin(a),x+12*cos(a),y+7*sin(a),x+15*cos(a),y+9*sin(a),'#ffecb4',2)
+    for (let i=0;i<6;i++) {
+      const a = i*PI/3+.32
+      const r = (i%2 ? 17 : 12)*(1+1.4*u)
+      glyph(r*cos(a),r*sin(a),3.6-2*u,i%2 ? '#faf6ff' : '#ffdb89')
     }
     c.restore()
   }
-  if (action==='purr' || cat.fallen) {
+  if (action==='purr' || cat.adrift) {
     const love = action === 'purr'
     const count = love ? 3 : 5
     for (let i = 0; i < count; i++) {
       const a = 5*t + i*2*PI/count
-      const x = love ? (i-1)*30 + 5*sin(a) : -30 + 24*cos(a)
-      const y = love ? -86 - p*20 + 7*cos(a) : -70 + 8*sin(a)
-      glyph(x,y,love ? play*(i===1 ? 9 : 7) : cat.fallen*(4.6+sin(a)),love ? '#ff9dcc' : '#ffcf65',love ? heart : sparkle)
+      const x = love ? (i-1)*30 + 5*sin(a) : 32*cos(a)
+      const y = love ? -67 - p*20 + 7*cos(a) : -60 + 8*sin(a)
+      glyph(x,y,love ? play*(i===1 ? 9 : 7) : cat.adrift*(4.6+sin(a)),love ? '#ff9dcc' : '#ffcf65',love ? heart : sparkle)
     }
   }
   if (action==='meow') {
     c.save()
-    c.translate(0,-99)
+    c.translate(0,cat.displayY<110*cat.scale ? 77 : -86)
     const size = ramp(0,.19,p)*(1-ramp(.74,1,p))
     c.scale(size,size)
     oval(7,0,36,14,'#f1eeff','#504688')

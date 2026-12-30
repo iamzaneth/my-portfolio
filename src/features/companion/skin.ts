@@ -34,7 +34,7 @@ export function createSkin() {
   function add(m: Float32Array, taper: number, softness: number, capsule = false) {
     const w = Math.hypot(m[0],m[1],m[2]), h = Math.hypot(m[4],m[5],m[6]), d = Math.hypot(m[8],m[9],m[10])
     const radius = Math.min(w,h,d)
-    const cx = half+m[12]/spacing, cy = half+(m[13]-30)/spacing, cz = half+m[14]/spacing
+    const cx = half+m[12]/spacing, cy = half+m[13]/spacing, cz = half+m[14]/spacing
     // The inverse is the scaled transpose for these orthogonal local axes.
     const a = spacing/(w*w), b = spacing/(h*h), c = spacing/(d*d)
     const ux = m[0]*a, vx = m[4]*b, wx = m[8]*c
@@ -106,7 +106,7 @@ export function createSkin() {
         ids[cell % ids.length] = id
         const p = id*6, f = values
         vertices[p] = (x+sx/count-half)*spacing
-        vertices[p+1] = (y+sy/count-half)*spacing+30
+        vertices[p+1] = (y+sy/count-half)*spacing
         vertices[p+2] = (z+sz/count-half)*spacing
         // Gradient of the same field across the three pairs of cell faces.
         vertices[p+3] = f[1]+f[3]+f[5]+f[7]-f[0]-f[2]-f[4]-f[6]

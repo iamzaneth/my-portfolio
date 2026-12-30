@@ -1,6 +1,5 @@
 import { coat, createRig, poseOrbit } from './rig'
 import { createSkin } from './skin'
-import { groundOffset } from './footwork'
 import type { Companion } from './motion'
 
 // The coat is a single dynamic mesh. Only facial details and accessories
@@ -11,18 +10,18 @@ layout(location=1) in mat4 model;
 layout(location=5) in vec4 material;
 layout(location=6) in float taper;
 layout(location=7) in vec3 gradient;
-uniform vec2 view;
+uniform float view;
 uniform bool skin;
 uniform float contour;
 out vec3 normal;
 out vec4 color;
 void main(){
   if (skin) {
-    gl_Position = vec4(point.xy * view.x + vec2(0.,view.y), -point.z / 180., 1.);
+    gl_Position = vec4(point.xy * view, -point.z / 180., 1.);
     normal = normalize(gradient);
     color = material;
     if (contour > 0.) {
-      gl_Position.xy += normal.xy * view.x * contour;
+      gl_Position.xy += normal.xy * view * contour;
       gl_Position.z = .9;
       color = vec4(mix(vec3(.76,.87,1.), vec3(.91,.82,1.), normal.x*.5+.5),1.);
     }
@@ -32,7 +31,7 @@ void main(){
   vec3 p = point * vec3(width,1.,width);
   vec3 n = vec3(point.x, point.y * width + taper * dot(point.xz,point.xz), point.z);
   vec3 position = (model * vec4(p,1.)).xyz;
-  gl_Position = vec4(position.xy * view.x + vec2(0.,view.y), -position.z / 180., 1.);
+  gl_Position = vec4(position.xy * view, -position.z / 180., 1.);
   normal = normalize(transpose(inverse(mat3(model))) * n);
   color = material;
 }`
@@ -40,6 +39,7 @@ const fragment = `#version 300 es
 precision highp float;
 in vec3 normal;
 in vec4 color;
+uniform vec3 flight;
 out vec4 pixel;
 void main(){
   vec3 n = normalize(normal);
@@ -49,8 +49,9 @@ void main(){
   float sheen = pow(max(0.,dot(n,normalize(light+vec3(0.,0.,1.)))), 16.);
   vec3 edge = mix(vec3(.39,.69,1.),vec3(.78,.51,1.),n.x*.5+.5);
   vec3 sky = mix(vec3(.047,.024,.085), vec3(.032,.064,.12), n.y*.5+.5);
+  float reflection = max(0.,dot(n.xy,flight.xy)*flight.z);
   vec3 shaded = color.rgb * (.62 + diffuse * .76) + sky * (.22 + .32 * diffuse)
-    + edge * (rim*.34 + .068*sheen);
+    + edge * (rim*(.34+.42*reflection) + .068*sheen + .085*reflection);
   pixel = vec4(mix(shaded, color.rgb, color.a), 1.);
 }`
 
@@ -84,6 +85,7 @@ export function createOrbitRenderer(canvas: HTMLCanvasElement) {
   const rig = createRig()
   const skin = createSkin()
   const view = gl.getUniformLocation(program, 'view')
+  const flight = gl.getUniformLocation(program, 'flight')
   const skinMode = gl.getUniformLocation(program, 'skin')
   const contour = gl.getUniformLocation(program, 'contour')
   gl.bindVertexArray(surface)
@@ -127,7 +129,7 @@ export function createOrbitRenderer(canvas: HTMLCanvasElement) {
   }
   return {
     dispose,
-    draw(cat: Companion, lookX: number, lookY: number, size: number, baseline: number) {
+    draw(cat: Companion, lookX: number, lookY: number, size: number) {
       let offset = 0
       skin.reset()
       poseOrbit(cat, lookX, lookY, (transform, color, emission, taper, softness, capsule) => {
@@ -143,7 +145,10 @@ export function createOrbitRenderer(canvas: HTMLCanvasElement) {
       const body = skin.build()
       gl.viewport(0, 0, canvas.width, canvas.height)
       gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT)
-      gl.uniform2f(view, 2 * cat.scale / size, 1 - 2 * (baseline - groundOffset * cat.scale) / size)
+      gl.uniform1f(view, 2 * cat.scale / size)
+      const strength = .46*cat.swim.burst+.5*cat.swim.kick-.82*cat.swim.brake
+      const inverse = 1/Math.max(100,cat.speed)
+      gl.uniform3f(flight,-cat.vx*inverse,cat.vy*inverse,strength)
       gl.uniform1i(skinMode, 1)
       gl.bindVertexArray(surface)
       gl.vertexAttrib4f(5, (coat>>16)/255, ((coat>>8)&255)/255, (coat&255)/255, 0)
