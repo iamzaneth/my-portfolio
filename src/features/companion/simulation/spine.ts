@@ -64,6 +64,8 @@ export class Spine {
     const { waist, shoulders, hips } = this
     waist[0] = -.25*length*(sin(lead)+sin(trail))
     waist[1] = 6.5*gather+4*tuck+2*sin(wave-.8)+.25*length*(sin(dive)+sin(lift))
+    // Rebuild the neutral depth before applying this frame's swing.
+    waist[2] = 0
     shoulders[0] = waist[0]+length*sin(lead)
     shoulders[1] = 2+1.8*sin(wave)+breath-2*strike+2*brake-length*sin(dive)
     shoulders[2] = length*cos(lead)*cos(dive)

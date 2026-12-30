@@ -109,6 +109,26 @@ for (const hz of [30, 60, 120]) {
     assert.ok(Math.abs(chest[1] - pelvis[1]) < .12)
   })
 
+  test(`repeated U-turns never stretch the torso over the tail at ${hz} Hz`, () => {
+    const { cat, follow } = simulation(hz, { x: 300, y: 450 })
+    const rig = createRig()
+    const draw = () => poseOrbit(cat, cat.glance, cat.nod, () => {}, rig)
+    let peakDepth = 0
+    for (const x of [1300, 150, 1300, 150]) {
+      for (let i = 0; i < .6 * hz; i++) {
+        follow({ x, y: 450 }, 1 / hz)
+        draw()
+        const waist = [...cat.spine.waist]
+        peakDepth = Math.max(peakDepth, Math.abs(waist[2]))
+        // Rendering the same frame again must not move any joint.
+        draw()
+        assert.deepEqual(cat.spine.waist, waist)
+      }
+    }
+    // Exercise a real swing, limited to the waist's 3.5-unit offset.
+    assert.ok(peakDepth > .5 && peakDepth <= 3.501)
+  })
+
   test(`reversing direction preserves momentum and settles at ${hz} Hz`, () => {
     const home = { x: 300, y: 450 }
     const { cat, follow } = simulation(hz, home)
